@@ -1,6 +1,8 @@
 import { PRIORITIES, TICKET_TYPES } from "@helpdesk-lab/shared";
 import { createTicketAction } from "@/app/actions";
 
+export const dynamic = "force-dynamic";
+
 export default function NewTicketPage() {
   return (
     <>

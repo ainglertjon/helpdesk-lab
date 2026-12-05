@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { z, ZodError } from "zod";
 import { PRIORITIES, TICKET_STATES, TICKET_TYPES } from "@helpdesk-lab/shared";
@@ -5,7 +6,20 @@ import { applyAction, createTicket, getTicket, listTickets, type TicketAction } 
 import { getSlaSettings, saveSlaSettings } from "./settings.js";
 
 const app = express();
+app.disable("x-powered-by");
 app.use(express.json({ limit: "256kb" }));
+
+// When API_TOKEN is set (always, in production), every route except /health needs
+// "Authorization: Bearer <API_TOKEN>". Only the web app's server knows the token.
+const apiToken = process.env.API_TOKEN;
+if (!apiToken && process.env.NODE_ENV === "production") throw new Error("API_TOKEN must be set in production.");
+app.use((req, res, next) => {
+  if (!apiToken || req.path === "/health") { next(); return; }
+  const given = Buffer.from(req.header("authorization") ?? "");
+  const want = Buffer.from(`Bearer ${apiToken}`);
+  if (given.length === want.length && timingSafeEqual(given, want)) { next(); return; }
+  res.status(401).json({ error: "Missing or wrong API token." });
+});
 
 // No sign-in yet: every change is recorded as this actor. Swap in real auth when you need it.
 const actorOf = (req: Request) => req.header("x-actor") ?? "agent@example.com";
@@ -58,5 +72,6 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: "Something went wrong on the server. Check the API log." });
 });
 
-const port = Number(process.env.API_PORT ?? 4100);
-app.listen(port, () => console.log(`API on http://localhost:${port}`));
+// Hosts like Railway set PORT; locally API_PORT (from .env) or 4100.
+const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4100);
+app.listen(port, () => console.log(`API listening on port ${port}`));

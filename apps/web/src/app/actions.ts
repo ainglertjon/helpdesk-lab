@@ -1,7 +1,32 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api";
+import { SESSION_COOKIE, SESSION_MAX_AGE, currentToken, safeNext, sameString, tokenFor } from "@/lib/session";
+
+export async function loginAction(_prev: { message: string }, form: FormData) {
+  const want = await currentToken();
+  if (!want) return { message: "Sign-in isn't set up on the server: APP_PASSWORD and SESSION_SECRET must both be set." };
+  const given = await tokenFor(String(form.get("password") ?? ""));
+  if (!given || !sameString(given, want)) {
+    await new Promise((r) => setTimeout(r, 600)); // slow down guessing
+    return { message: "Wrong password." };
+  }
+  (await cookies()).set(SESSION_COOKIE, want, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_MAX_AGE,
+  });
+  redirect(safeNext(form.get("next")));
+}
+
+export async function logoutAction() {
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect("/login");
+}
 
 export async function createTicketAction(form: FormData) {
   const awareAt = String(form.get("awareAt") ?? "");

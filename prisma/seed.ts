@@ -23,6 +23,11 @@ const TICKETS: Seed[] = [
 ];
 
 async function main() {
+  // This wipes every ticket. Refuse to run against anything but a local database unless forced.
+  const host = new URL(process.env.DATABASE_URL ?? "postgresql://localhost").hostname;
+  if (!["localhost", "127.0.0.1", "::1"].includes(host) && !process.argv.includes("--force")) {
+    throw new Error(`Seeding deletes all tickets. ${host} isn't local; rerun with --force if you really mean it.`);
+  }
   await prisma.setting.upsert({ where: { key: "sla" }, create: { key: "sla", value: DEFAULT_SLA_SETTINGS as object }, update: {} });
   await prisma.ticketEvent.deleteMany();
   await prisma.ticket.deleteMany();

@@ -13,6 +13,7 @@ Personal experimental project. Synthetic data only: never copy code, config, doc
 - **History is append-only.** Write a `TicketEvent` for every change, in the same transaction as the ticket update. Never update or delete events.
 - **Validate at the edge** with zod (`settings-schema.ts`, request schemas in `index.ts`).
 - Before writing a helper, check `packages/shared` for one.
+- **Hosted on Railway** (see README). The web app is gated by `src/middleware.ts` + `src/lib/session.ts`; new public paths must be added to the middleware's matcher exclusions on purpose. The API trusts only callers with `API_TOKEN`. Never commit real secrets.
 
 ## Commands
 - `npm run dev` · `npm run check` (typecheck + tests) · `npm run db:migrate -- --name <change>` · `npm run db:seed`

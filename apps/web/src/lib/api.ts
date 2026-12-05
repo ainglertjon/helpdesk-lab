@@ -2,13 +2,18 @@
 import type { ClockView, SlaSettings } from "@helpdesk-lab/shared";
 
 const API_URL = process.env.API_URL ?? "http://localhost:4100";
+const API_TOKEN = process.env.API_TOKEN;
 
 export class ApiError extends Error {}
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: { "content-type": "application/json", ...init?.headers },
+    headers: {
+      "content-type": "application/json",
+      ...(API_TOKEN ? { authorization: `Bearer ${API_TOKEN}` } : {}),
+      ...init?.headers,
+    },
     cache: "no-store",
   });
   const body = await res.json().catch(() => ({}));

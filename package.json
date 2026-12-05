@@ -4,9 +4,12 @@
   "version": "0.1.0",
   "description": "Experimental help desk: tickets, configurable SLA clocks and business calendars.",
   "workspaces": ["apps/*", "packages/*"],
+  "engines": { "node": ">=22.9" },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
+    "build:api": "prisma generate && turbo run build --filter=@helpdesk-lab/api",
+    "build:web": "turbo run build --filter=@helpdesk-lab/web",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "check": "npm run typecheck && npm test",
@@ -14,6 +17,7 @@
     "db:down": "docker compose down",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio"
   },
@@ -22,13 +26,13 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "prisma": "^6.1.0",
     "tsx": "^4.19.2",
     "turbo": "^2.3.3",
     "typescript": "^5.7.2"
   },
   "dependencies": {
-    "@prisma/client": "^6.1.0"
+    "@prisma/client": "^6.1.0",
+    "prisma": "^6.1.0"
   },
   "packageManager": "npm@10.9.2"
 }
