@@ -1,0 +1,47 @@
+// helpdesk-lab data model. Clocks are not stored: they are computed from TicketEvent on read.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Ticket {
+  id        String        @id @default(uuid())
+  number    Int           @unique @default(autoincrement())
+  subject   String
+  requester String
+  type      String        // question | incident | request | feedback
+  priority  String        // urgent | high | normal | low
+  state     String        @default("new")
+  awareAt   DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  events    TicketEvent[]
+
+  @@index([state])
+}
+
+/// Append-only: rows are never updated or deleted.
+model TicketEvent {
+  id       String   @id @default(uuid())
+  ticketId String
+  ticket   Ticket   @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  type     String   // created | reply_sent | note_added | state_changed | priority_changed | workaround_recorded
+  detail   Json?
+  body     String?
+  actor    String
+  at       DateTime @default(now())
+
+  @@index([ticketId, at])
+}
+
+/// Settings edited in the UI, one JSON document per key (e.g. "sla").
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
