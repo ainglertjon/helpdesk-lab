@@ -1,5 +1,7 @@
 import { getSla } from "@/lib/api";
 import { fmtMinutes } from "@/components/clock";
+import { GearIcon } from "@/components/icons";
+import { stateLabel } from "@/components/badges";
 import { SlaEditor } from "./sla-editor";
 
 export const dynamic = "force-dynamic";
@@ -11,31 +13,51 @@ export default async function SettingsPage() {
   const c = sla.calendar;
   return (
     <>
-      <h1>Settings</h1>
       <section className="card">
-        <h2>Business calendar</h2>
-        <p>{c.workDays.map((d) => DAYS[d]).join(", ")} · {c.open}–{c.close} · {c.timeZone}</p>
-        <p className="muted">Holidays: {c.holidays.length ? c.holidays.join(", ") : "none"}</p>
+        <div className="page-head">
+          <div className="page-title">
+            <span className="tile tile-settings"><GearIcon /></span>
+            <div><div className="eyebrow">Setup</div><h1>Service Settings</h1></div>
+          </div>
+        </div>
       </section>
-      <section className="card scroll">
-        <h2>SLA policies</h2>
-        <p className="muted">For each clock, the first policy in this list that matches the ticket wins.</p>
-        <table>
-          <thead><tr><th>Policy</th><th>Matches</th><th>Clock</th><th>Start → stop</th><th>Target</th><th>Pauses in</th></tr></thead>
-          <tbody>
-            {sla.policies.flatMap((p) => p.metrics.map((m, i) => (
-              <tr key={`${p.id}-${m.key}`}>
-                <td>{i === 0 ? p.name : ""}</td>
-                <td className="muted">{i === 0 ? [p.match.priorities?.join("/"), p.match.types?.join("/")].filter(Boolean).join(" · ") || "everything" : ""}</td>
-                <td>{m.label}</td>
-                <td>{m.start} → {m.stop}</td>
-                <td>{fmtMinutes(m.targetMinutes)} {m.time === "business" ? "business" : "wall"}</td>
-                <td>{m.pauseStates.join(", ") || "never"}</td>
-              </tr>
-            )))}
-          </tbody>
-        </table>
+
+      <section className="card">
+        <div className="card-head"><h2>Business Hours</h2></div>
+        <div className="card-body">
+          <dl className="highlights" style={{ padding: 0 }}>
+            <div><dt>Days</dt><dd>{c.workDays.map((d) => DAYS[d]).join(", ")}</dd></div>
+            <div><dt>Hours</dt><dd>{c.open}–{c.close}</dd></div>
+            <div><dt>Time zone</dt><dd>{c.timeZone}</dd></div>
+            <div><dt>Holidays</dt><dd>{c.holidays.length ? c.holidays.join(", ") : "None"}</dd></div>
+          </dl>
+        </div>
       </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Entitlement Processes ({sla.policies.length})</h2>
+          <span className="small muted">For each clock, the first matching policy wins</span>
+        </div>
+        <div className="scroll">
+          <table className="dt">
+            <thead><tr><th>Policy</th><th>Applies to</th><th>Milestone</th><th>Starts → stops</th><th>Target</th><th>Pauses in</th></tr></thead>
+            <tbody>
+              {sla.policies.flatMap((p) => p.metrics.map((m, i) => (
+                <tr key={`${p.id}-${m.key}`}>
+                  <td data-label="Policy">{i === 0 ? <b>{p.name}</b> : ""}</td>
+                  <td data-label="Applies to" className="muted">{i === 0 ? [p.match.priorities?.join(", "), p.match.types?.join(", ")].filter(Boolean).join(" · ") || "Everything" : ""}</td>
+                  <td data-label="Milestone">{m.label}</td>
+                  <td data-label="Starts → stops">{m.start.replace("_", " ")} → {m.stop.replace("_", " ")}</td>
+                  <td data-label="Target">{fmtMinutes(m.targetMinutes)} {m.time === "business" ? "business" : "wall-clock"}</td>
+                  <td data-label="Pauses in">{m.pauseStates.map(stateLabel).join(", ") || "Never"}</td>
+                </tr>
+              )))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <SlaEditor initial={JSON.stringify(sla, null, 2)} />
     </>
   );
