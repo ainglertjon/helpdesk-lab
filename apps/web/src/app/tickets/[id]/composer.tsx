@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 const TABS = [
@@ -13,7 +13,7 @@ function Submit({ label }: { label: string }) {
   return <button className="brand" disabled={pending}>{pending ? "Saving…" : label}</button>;
 }
 
-export function Composer({ action }: { action: (form: FormData) => Promise<void> }) {
+export function Composer({ action, workaroundInfo }: { action: (form: FormData) => Promise<void>; workaroundInfo?: ReactNode }) {
   const [kind, setKind] = useState<(typeof TABS)[number]["kind"]>("reply");
   const tab = TABS.find((t) => t.kind === kind)!;
   return (
@@ -27,7 +27,10 @@ export function Composer({ action }: { action: (form: FormData) => Promise<void>
         <input type="hidden" name="kind" value={kind} />
         <label className="sr-only" htmlFor="composer-body">{tab.label}</label>
         <textarea id="composer-body" name="body" required placeholder={tab.placeholder} />
-        <div className="row-end"><Submit label={tab.button} /></div>
+        <div className="row-end" style={{ alignItems: "center", gap: 8, marginTop: 8 }}>
+          {kind === "workaround" && workaroundInfo ? <span className="small muted field-label">Regulatory notes{workaroundInfo}</span> : null}
+          <Submit label={tab.button} />
+        </div>
       </form>
     </>
   );

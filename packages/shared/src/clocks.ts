@@ -1,15 +1,20 @@
 // Clocks are computed from the ticket's event log on every read: change a policy in Settings and every
 // ticket's clocks follow at once. No clock rows, no background jobs.
 import { addMinutes, minutesBetween } from "./calendar.js";
-import type { ClockView, MetricDef, SlaPolicy, SlaSettings, TicketEvent, TicketForClocks, TicketState } from "./types.js";
+import { DEFAULT_ASSESSMENT, type ClockView, type MetricDef, type SlaPolicy, type SlaSettings, type TicketEvent, type TicketForClocks, type TicketState } from "./types.js";
 
 /** For each metric key, the first policy (in list order) whose match holds wins. */
-export function resolveMetrics(policies: SlaPolicy[], ticket: Pick<TicketForClocks, "priority" | "type">): { policy: SlaPolicy; metric: MetricDef }[] {
+export function resolveMetrics(policies: SlaPolicy[], ticket: Pick<TicketForClocks, "priority" | "type" | "accountTier" | "assessment">): { policy: SlaPolicy; metric: MetricDef }[] {
   const won = new Map<string, { policy: SlaPolicy; metric: MetricDef }>();
+  const a = ticket.assessment ?? DEFAULT_ASSESSMENT;
   for (const policy of policies) {
-    const { priorities, types } = policy.match;
+    const { priorities, types, tiers, assessment } = policy.match;
     if (priorities?.length && !priorities.includes(ticket.priority)) continue;
     if (types?.length && !types.includes(ticket.type)) continue;
+    if (tiers?.length && !(ticket.accountTier && tiers.includes(ticket.accountTier))) continue;
+    if (assessment?.complaint?.length && !assessment.complaint.includes(a.complaint)) continue;
+    if (assessment?.mdr?.length && !assessment.mdr.includes(a.mdr)) continue;
+    if (assessment?.ivdr?.length && !assessment.ivdr.includes(a.ivdr)) continue;
     for (const metric of policy.metrics) if (!won.has(metric.key)) won.set(metric.key, { policy, metric });
   }
   return [...won.values()];
@@ -17,6 +22,13 @@ export function resolveMetrics(policies: SlaPolicy[], ticket: Pick<TicketForCloc
 
 function isStop(metric: MetricDef, e: TicketEvent): boolean {
   if (metric.stop === "first_reply") return e.type === "reply_sent";
+  if (metric.stop === "complaint_decided") return e.type === "complaint_decided" && e.detail?.to !== "not_assessed";
+  // Reportability is decided once the MDR decision moves off "not assessed".
+  if (metric.stop === "reportability_decided") return e.type === "reportability_set" && e.detail?.regime === "mdr" && e.detail?.to !== "not_assessed";
+  if (metric.stop === "mdr_submitted") return e.type === "report_submitted" && e.detail?.regime === "mdr";
+  if (metric.stop === "ivdr_submitted") return e.type === "report_submitted" && e.detail?.regime === "ivdr";
+  if (metric.stop === "on_site") return e.type === "state_changed" && (e.detail?.to === "on_site" || e.detail?.to === "completed");
+  if (metric.stop === "completed") return e.type === "state_changed" && e.detail?.to === "completed";
   if (metric.stop === "workaround") return e.type === "workaround_recorded" || (e.type === "state_changed" && toState(e) === "resolved");
   return e.type === "state_changed" && (toState(e) === "resolved" || toState(e) === "closed");
 }

@@ -19,4 +19,8 @@ export const ArrowsIcon = () => <Svg><path d="M7 7h12l-3-3M17 17H5l3 3" /></Svg>
 export const FlagIcon = () => <Svg><path d="M5 21V4h11l-2 4 2 4H5" /></Svg>;
 export const StarIcon = () => <Svg><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.3 7.2 18.9l.9-5.4-3.9-3.8 5.4-.8z" /></Svg>;
 export const ClockIcon = () => <Svg><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></Svg>;
+export const BuildingIcon = () => <Svg><path d="M4 21V5l8-3v19M12 8h8v13M8 8h.01M8 12h.01M8 16h.01M16 12h.01M16 16h.01M3 21h18" /></Svg>;
+export const PersonIcon = () => <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Svg>;
+export const InstrumentIcon = () => <Svg><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M7 21h10M12 17v4M7 9h4M7 12h7" /><circle cx="16.5" cy="9" r="1" /></Svg>;
+export const BookIcon = () => <Svg><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5M8 7h7" /></Svg>;
 export const LockIcon = () => <Svg><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Svg>;

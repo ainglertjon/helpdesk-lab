@@ -10,19 +10,86 @@ datasource db {
 }
 
 model Ticket {
-  id        String        @id @default(uuid())
-  number    Int           @unique @default(autoincrement())
-  subject   String
-  requester String
-  type      String        // question | incident | request | feedback
-  priority  String        // urgent | high | normal | low
-  state     String        @default("new")
-  awareAt   DateTime?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  events    TicketEvent[]
+  id         String        @id @default(uuid())
+  number     Int           @unique @default(autoincrement())
+  subject    String
+  requester  String
+  type       String // question | incident | request | feedback
+  priority   String // urgent | high | normal | low
+  state      String        @default("new")
+  awareAt    DateTime?
+  /// Current complaint / reportability assessment (see Assessment in packages/shared). History is in TicketEvent.
+  assessment Json?
+  accountId  String?
+  account    Account?      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  contactId  String?
+  contact    Contact?      @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  assetId    String?
+  asset      Asset?        @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  events     TicketEvent[]
+  workOrders WorkOrder[]
 
   @@index([state])
+  @@index([accountId])
+  @@index([assetId])
+}
+
+/// A customer laboratory.
+model Account {
+  id         String      @id @default(uuid())
+  number     Int         @unique @default(autoincrement())
+  name       String
+  labType    String // hospital_lab | reference_lab | public_health_lab | clinic_lab
+  tier       String      @default("standard") // standard | premium | enterprise (drives SLA policy matching)
+  cliaNumber String?
+  phone      String?
+  city       String?
+  region     String?
+  notes      String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  contacts   Contact[]
+  assets     Asset[]
+  tickets    Ticket[]
+  workOrders WorkOrder[]
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  name      String
+  email     String   @unique
+  phone     String?
+  role      String // lab_director | micro_supervisor | medical_technologist | biomed_engineer | quality_manager | purchasing
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tickets   Ticket[]
+
+  @@index([accountId])
+}
+
+/// An installed instrument at a customer lab.
+model Asset {
+  id           String      @id @default(uuid())
+  accountId    String
+  account      Account     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  productLine  String // blood_culture | id_ast | maldi_tof | specimen_processor | incubator
+  model        String
+  serialNumber String      @unique
+  udiDi        String?
+  location     String?
+  status       String      @default("in_service") // in_service | degraded | down | decommissioned
+  installedAt  DateTime?
+  warrantyEnd  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  tickets      Ticket[]
+  workOrders   WorkOrder[]
+
+  @@index([accountId])
 }
 
 /// Append-only: rows are never updated or deleted.
@@ -30,13 +97,71 @@ model TicketEvent {
   id       String   @id @default(uuid())
   ticketId String
   ticket   Ticket   @relation(fields: [ticketId], references: [id], onDelete: Restrict)
-  type     String   // created | reply_sent | note_added | state_changed | priority_changed | workaround_recorded
+  type     String // created | reply_sent | note_added | state_changed | priority_changed | workaround_recorded | links_changed
+  // | complaint_decided | impact_changed | reportability_set | report_submitted
   detail   Json?
   body     String?
   actor    String
   at       DateTime @default(now())
 
   @@index([ticketId, at])
+}
+
+/// A field service engineer.
+model Technician {
+  id         String      @id @default(uuid())
+  name       String
+  email      String      @unique
+  phone      String?
+  region     String?
+  /// Product lines this technician is trained on (see PRODUCT_LINES).
+  skills     String[]
+  active     Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  workOrders WorkOrder[]
+}
+
+/// Field work at a customer site, usually raised from a ticket.
+model WorkOrder {
+  id             String           @id @default(uuid())
+  number         Int              @unique @default(autoincrement())
+  summary        String
+  type           String // repair | installation | preventive_maintenance | calibration | verification_support
+  status         String           @default("new") // new | scheduled | dispatched | en_route | on_site | completed | cancelled
+  priority       String // urgent | high | normal | low
+  ticketId       String?
+  ticket         Ticket?          @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  accountId      String
+  account        Account          @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  assetId        String?
+  asset          Asset?           @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  technicianId   String?
+  technician     Technician?      @relation(fields: [technicianId], references: [id], onDelete: Restrict)
+  scheduledStart DateTime?
+  scheduledEnd   DateTime?
+  resolution     String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  events         WorkOrderEvent[]
+
+  @@index([status])
+  @@index([technicianId, scheduledStart])
+  @@index([ticketId])
+  @@index([assetId])
+}
+
+/// Append-only: rows are never updated or deleted.
+model WorkOrderEvent {
+  id          String    @id @default(uuid())
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  type        String // created | status_changed | assigned | scheduled | note_added | completed
+  detail      Json?
+  body        String?
+  actor       String
+  at          DateTime  @default(now())
+
+  @@index([workOrderId, at])
 }
 
 /// Settings edited in the UI, one JSON document per key (e.g. "sla").

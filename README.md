@@ -1,7 +1,13 @@
 # Helpdesk Lab
 
-A small help desk for experimenting with ticket workflows and SLA clocks.
+An experimental service desk for clinical microbiology instruments: tickets, CRM, complaint and
+reportability handling, field dispatch, and SLA/KPI reports. All data is synthetic.
 
+- **CRM:** accounts (labs, with tier and CLIA number), contacts, and installed instruments (serial, UDI-DI, warranty, status).
+- **Complaints & reportability:** complaint decision, patient impact, FDA MDR and EU IVDR decisions with deadline clocks from awareness, and recorded submissions. Every decision and its rationale is an event.
+- **Regulatory reference popups (ⓘ)** next to fields, from an editable library (paraphrased summaries with links to the official texts; a reading aid, not regulatory advice).
+- **Field service:** technicians with product-line skills, work orders from tickets, a status path, scheduling with double-booking checks, an on-site SLA, and a day-view dispatch board.
+- **Reports:** SLA attainment by milestone, volume, response and resolution times, complaint and reporting KPIs, field service KPIs (on-site SLA, first-time fix, utilization), instruments and accounts.
 - Tickets with types, priorities, states and an append-only history.
 - SLA clocks set in Settings: what starts each clock, what stops it, the target, business or wall-clock time, pause states and warning levels.
 - Business calendar with time zone, working hours and holidays (DST-safe).

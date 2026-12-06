@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/" className="app-mark"><span className="tile tile-ticket"><TicketIcon /></span><span>Helpdesk Lab</span></Link>
             <form action="/" method="get" className="global-search" role="search">
               <label className="sr-only" htmlFor="q">Search tickets</label>
-              <input id="q" name="q" type="search" placeholder="Search tickets by subject, requester or number" />
+              <input id="q" name="q" type="search" placeholder="Search tickets: subject, lab, contact, serial or number" />
               <input type="hidden" name="view" value="all" />
             </form>
             <div className="global-actions">

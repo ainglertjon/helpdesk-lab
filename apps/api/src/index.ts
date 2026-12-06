@@ -1,9 +1,23 @@
 import { timingSafeEqual } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
+import { Prisma } from "@prisma/client";
 import { z, ZodError } from "zod";
-import { PRIORITIES, TICKET_STATES, TICKET_TYPES } from "@helpdesk-lab/shared";
-import { applyAction, createTicket, getTicket, listTickets, type TicketAction } from "./tickets.js";
-import { getSlaSettings, saveSlaSettings } from "./settings.js";
+import {
+  ACCOUNT_TIERS, ANSWERS, ASSET_STATUSES, COMPLAINT_STATUSES, CONTACT_ROLES, IVDR_DECISIONS, LAB_TYPES, MDR_DECISIONS, PATIENT_IMPACTS,
+  PRIORITIES, PRODUCT_LINES, REGIMES, TICKET_STATES, TICKET_TYPES, WORK_ORDER_STATUSES, WORK_ORDER_TYPES,
+} from "@helpdesk-lab/shared";
+import {
+  applyWorkOrderAction, board, createTechnician, createWorkOrder, getWorkOrder, listTechnicians, listWorkOrders, setTechnicianActive,
+  type WorkOrderAction,
+} from "./dispatch.js";
+import { report } from "./reports.js";
+import { loadSampleData } from "./sample-data.js";
+import { prisma } from "./db.js";
+import { applyAction, createTicket, getTicket, LinkError, listTickets, type TicketAction } from "./tickets.js";
+import {
+  getComplaintSettings, getReferenceSettings, getSlaSettings, saveComplaintSettings, saveReferenceSettings, saveSlaSettings,
+} from "./settings.js";
+import { createAccount, createAsset, createContact, directory, getAccount, getAsset, listAccounts, listAssets, listContacts, setAssetStatus } from "./crm.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -21,15 +35,24 @@ app.use((req, res, next) => {
   res.status(401).json({ error: "Missing or wrong API token." });
 });
 
-// No sign-in yet: every change is recorded as this actor. Swap in real auth when you need it.
+// No named users yet: every change is recorded as this actor.
 const actorOf = (req: Request) => req.header("x-actor") ?? "agent@example.com";
 
+// Empty form fields arrive as "" — treat them as absent.
+const blank = (v: unknown) => (v === "" ? null : v);
+const optText = (max: number) => z.preprocess(blank, z.string().trim().max(max).nullish());
+const optId = z.preprocess(blank, z.string().uuid().nullish());
+const optDate = z.preprocess(blank, z.coerce.date().nullish());
+
 const newTicket = z.object({
-  subject: z.string().min(1).max(200),
-  requester: z.string().email(),
+  subject: z.string().trim().min(1).max(200),
+  requester: z.preprocess(blank, z.string().trim().email().nullish()),
   type: z.enum(TICKET_TYPES),
   priority: z.enum(PRIORITIES),
-  awareAt: z.coerce.date().nullish(),
+  awareAt: optDate,
+  accountId: optId,
+  contactId: optId,
+  assetId: optId,
 });
 
 const action = z.discriminatedUnion("kind", [
@@ -38,36 +61,186 @@ const action = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("workaround"), body: z.string().min(1) }),
   z.object({ kind: z.literal("state"), to: z.enum(TICKET_STATES) }),
   z.object({ kind: z.literal("priority"), to: z.enum(PRIORITIES) }),
+  z.object({ kind: z.literal("links"), accountId: optId.transform((v) => v ?? null), contactId: optId.transform((v) => v ?? null), assetId: optId.transform((v) => v ?? null) }),
+  z.object({ kind: z.literal("complaint"), to: z.enum(COMPLAINT_STATUSES), rationale: z.string().trim().min(5, "Explain the decision (a sentence is enough)").max(4000) }),
+  z.object({ kind: z.literal("impact"), to: z.enum(PATIENT_IMPACTS), rationale: optText(4000) }),
+  z.object({
+    kind: z.literal("reportability"),
+    regime: z.enum(REGIMES),
+    to: z.enum([...MDR_DECISIONS, ...IVDR_DECISIONS]),
+    rationale: z.string().trim().min(5, "Explain the decision (a sentence is enough)").max(4000),
+  }),
+  z.object({ kind: z.literal("report_submitted"), regime: z.enum(REGIMES), reference: z.string().trim().min(3, "Enter the report or acknowledgement number").max(80), submittedAt: optDate }),
+  z.object({
+    kind: z.literal("screening"),
+    answers: z.record(z.string(), z.enum(ANSWERS)),
+    manualTriggers: z.array(z.string()).default([]),
+    note: optText(4000),
+  }),
 ]);
+
+const newAccount = z.object({
+  name: z.string().trim().min(1).max(160),
+  labType: z.enum(LAB_TYPES),
+  tier: z.enum(ACCOUNT_TIERS),
+  cliaNumber: z.preprocess(blank, z.string().trim().toUpperCase().regex(/^[0-9A-Z]{10}$/, "CLIA numbers are 10 letters/digits, e.g. 05D0000000").nullish()),
+  phone: optText(40),
+  city: optText(80),
+  region: optText(80),
+  notes: optText(2000),
+});
+
+const newContact = z.object({
+  accountId: z.string().uuid(),
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().email(),
+  phone: optText(40),
+  role: z.enum(CONTACT_ROLES),
+});
+
+const newAsset = z.object({
+  accountId: z.string().uuid(),
+  productLine: z.enum(PRODUCT_LINES),
+  model: z.string().trim().min(1).max(80),
+  serialNumber: z.string().trim().toUpperCase().min(3).max(40),
+  udiDi: z.preprocess(blank, z.string().trim().regex(/^[0-9A-Za-z+*/.\- ]{6,40}$/, "UDI-DI looks malformed").nullish()),
+  location: optText(120),
+  installedAt: optDate,
+  warrantyEnd: optDate,
+});
+
+// Express 5 passes rejected promises to the error handler, so handlers can just throw.
+const notFound = (res: Response, what: string) => res.status(404).json({ error: `${what} not found` });
 
 app.get("/health", (_req, res) => { res.json({ ok: true }); });
 
 app.get("/tickets", async (_req, res) => { res.json(await listTickets()); });
-
-app.post("/tickets", async (req, res) => {
-  const id = await createTicket(newTicket.parse(req.body), actorOf(req));
-  res.status(201).json({ id });
-});
-
+app.post("/tickets", async (req, res) => { res.status(201).json({ id: await createTicket(newTicket.parse(req.body), actorOf(req)) }); });
 app.get("/tickets/:id", async (req, res) => {
   const t = await getTicket(req.params.id);
-  if (!t) { res.status(404).json({ error: "Ticket not found" }); return; }
+  if (!t) { notFound(res, "Ticket"); return; }
   res.json(t);
 });
-
 app.post("/tickets/:id/actions", async (req, res) => {
-  await applyAction(req.params.id, action.parse(req.body) as TicketAction, actorOf(req));
+  const a = action.parse(req.body);
+  if (a.kind === "reportability" && !(a.regime === "mdr" ? (MDR_DECISIONS as readonly string[]) : (IVDR_DECISIONS as readonly string[])).includes(a.to)) {
+    throw new LinkError(`"${a.to}" isn't a valid ${a.regime.toUpperCase()} decision.`);
+  }
+  await applyAction(req.params.id, a as TicketAction, actorOf(req));
   res.json(await getTicket(req.params.id));
+});
+
+app.get("/accounts", async (_req, res) => { res.json(await listAccounts()); });
+app.post("/accounts", async (req, res) => { res.status(201).json({ id: await createAccount(newAccount.parse(req.body)) }); });
+app.get("/accounts/:id", async (req, res) => {
+  const a = await getAccount(req.params.id);
+  if (!a) { notFound(res, "Account"); return; }
+  res.json(a);
+});
+
+app.get("/contacts", async (_req, res) => { res.json(await listContacts()); });
+app.post("/contacts", async (req, res) => { res.status(201).json({ id: await createContact(newContact.parse(req.body)) }); });
+
+app.get("/assets", async (_req, res) => { res.json(await listAssets()); });
+app.post("/assets", async (req, res) => { res.status(201).json({ id: await createAsset(newAsset.parse(req.body)) }); });
+app.get("/assets/:id", async (req, res) => {
+  const a = await getAsset(req.params.id);
+  if (!a) { notFound(res, "Instrument"); return; }
+  res.json(a);
+});
+app.post("/assets/:id/status", async (req, res) => {
+  await setAssetStatus(req.params.id, z.object({ status: z.enum(ASSET_STATUSES) }).parse(req.body).status);
+  res.json(await getAsset(req.params.id));
+});
+
+app.get("/directory", async (_req, res) => { res.json(await directory()); });
+
+// ─── Dispatch ────────────────────────────────────────────────────────────────
+
+const newTechnician = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().email(),
+  phone: optText(40),
+  region: optText(80),
+  skills: z.array(z.enum(PRODUCT_LINES)).default([]),
+});
+
+const newWorkOrder = z.object({
+  summary: z.string().trim().min(3).max(200),
+  type: z.enum(WORK_ORDER_TYPES),
+  priority: z.preprocess(blank, z.enum(PRIORITIES).nullish()),
+  ticketId: optId,
+  accountId: optId,
+  assetId: optId,
+});
+
+const woAction = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("status"), to: z.enum(WORK_ORDER_STATUSES) }),
+  z.object({ kind: z.literal("assign"), technicianId: optId.transform((v) => v ?? null) }),
+  z.object({ kind: z.literal("schedule"), technicianId: z.string().uuid("Pick a technician"), start: z.coerce.date(), end: z.coerce.date() }),
+  z.object({ kind: z.literal("note"), body: z.string().trim().min(1).max(4000) }),
+  z.object({ kind: z.literal("complete"), resolution: z.string().trim().min(5, "Describe what was done").max(4000), possibleComplaint: z.coerce.boolean().default(false) }),
+  z.object({ kind: z.literal("cancel"), reason: z.string().trim().min(3, "Give a reason").max(1000) }),
+]);
+
+app.get("/technicians", async (_req, res) => { res.json(await listTechnicians()); });
+app.post("/technicians", async (req, res) => { res.status(201).json({ id: await createTechnician(newTechnician.parse(req.body)) }); });
+app.post("/technicians/:id/active", async (req, res) => {
+  await setTechnicianActive(req.params.id, z.object({ active: z.boolean() }).parse(req.body).active);
+  res.json({ ok: true });
+});
+
+app.get("/work-orders", async (req, res) => {
+  const q = z.object({ ticketId: optId, assetId: optId, accountId: optId, technicianId: optId }).parse(req.query);
+  const where = Object.fromEntries(Object.entries(q).filter(([, v]) => v));
+  res.json(await listWorkOrders(where));
+});
+app.post("/work-orders", async (req, res) => { res.status(201).json({ id: await createWorkOrder(newWorkOrder.parse(req.body), actorOf(req)) }); });
+app.get("/work-orders/:id", async (req, res) => {
+  const w = await getWorkOrder(req.params.id);
+  if (!w) { notFound(res, "Work order"); return; }
+  res.json(w);
+});
+app.post("/work-orders/:id/actions", async (req, res) => {
+  await applyWorkOrderAction(req.params.id, woAction.parse(req.body) as WorkOrderAction, actorOf(req));
+  res.json(await getWorkOrder(req.params.id));
+});
+app.get("/dispatch/board", async (req, res) => {
+  const q = z.object({ from: z.coerce.date(), to: z.coerce.date() }).parse(req.query);
+  res.json(await board(q.from, q.to));
+});
+
+app.get("/reports", async (req, res) => {
+  const { days } = z.object({ days: z.coerce.number().int().min(1).max(366).default(30) }).parse(req.query);
+  res.json(await report(days));
 });
 
 app.get("/settings/sla", async (_req, res) => { res.json(await getSlaSettings()); });
 app.put("/settings/sla", async (req, res) => { res.json(await saveSlaSettings(req.body)); });
+// Replaces all data with the synthetic sample set. Requires the exact confirmation word.
+app.post("/admin/sample-data", async (req, res) => {
+  z.object({ confirm: z.literal("REPLACE", { errorMap: () => ({ message: 'Type REPLACE to confirm' }) }) }).parse(req.body);
+  console.log(`Sample data loaded by ${actorOf(req)}`);
+  res.json({ message: await loadSampleData(prisma) });
+});
+
+app.get("/settings/complaint",async (_req, res) => { res.json(await getComplaintSettings()); });
+app.put("/settings/complaint", async (req, res) => { res.json(await saveComplaintSettings(req.body)); });
+app.get("/settings/references", async (_req, res) => { res.json(await getReferenceSettings()); });
+app.put("/settings/references", async (req, res) => { res.json(await saveReferenceSettings(req.body)); });
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof ZodError) {
     res.status(400).json({ error: err.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ") });
     return;
   }
+  if (err instanceof LinkError) { res.status(400).json({ error: err.message }); return; }
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+    const field = String((err.meta?.target as string[] | undefined)?.join(", ") ?? "value");
+    res.status(409).json({ error: `That ${field} is already in use.` });
+    return;
+  }
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") { res.status(404).json({ error: "Not found" }); return; }
   console.error(err);
   res.status(500).json({ error: "Something went wrong on the server. Check the API log." });
 });
