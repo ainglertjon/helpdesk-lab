@@ -112,7 +112,18 @@ const newAsset = z.object({
 // Express 5 passes rejected promises to the error handler, so handlers can just throw.
 const notFound = (res: Response, what: string) => res.status(404).json({ error: `${what} not found` });
 
-app.get("/health", (_req, res) => { res.json({ ok: true }); });
+// /health: the process is up. /health?deep=1: the database answers and the latest tables exist.
+app.get("/health", async (req, res) => {
+  if (req.query.deep === undefined) { res.json({ ok: true }); return; }
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    await prisma.workOrder.count({ take: 1 });
+    res.json({ ok: true, deep: true });
+  } catch (e) {
+    console.error("Deep health check failed", e);
+    res.status(503).json({ ok: false });
+  }
+});
 
 app.get("/tickets", async (_req, res) => { res.json(await listTickets()); });
 app.post("/tickets", async (req, res) => { res.status(201).json({ id: await createTicket(newTicket.parse(req.body), actorOf(req)) }); });
