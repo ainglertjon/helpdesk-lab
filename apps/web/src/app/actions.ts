@@ -157,7 +157,7 @@ export async function workOrderFormAction(id: string, _prev: FormState, form: Fo
       const hours = Number(f.hours || "2");
       payload = { kind, technicianId: f.technicianId, start: start.toISOString(), end: new Date(start.getTime() + hours * 3_600_000).toISOString() };
     } else {
-      const names: Record<string, string[]> = { status: ["to"], assign: ["technicianId"], note: ["body"], complete: ["resolution", "possibleComplaint"], cancel: ["reason"] };
+      const names: Record<string, string[]> = { status: ["to"], assign: ["technicianId"], note: ["body"], complete: ["resolution", "possibleComplaint", "offsiteReason"], cancel: ["reason"] };
       payload = { kind, ...fields(form, names[kind] ?? []) };
     }
     await apiFetch(`/work-orders/${id}/actions`, { method: "POST", body: JSON.stringify(payload) });

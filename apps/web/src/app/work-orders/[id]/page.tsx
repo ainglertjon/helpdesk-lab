@@ -21,7 +21,10 @@ function eventView(e: WorkOrderEventDto, tz: string) {
     case "assigned": return { icon: <PersonIcon />, cls: "ico-workaround", what: d.to ? `Assigned to ${String(d.to)}` : `Unassigned (was ${String(d.from)})` };
     case "scheduled": return { icon: <ClockIcon />, cls: "ico-workaround", what: `Scheduled ${String(d.technician)}: ${svcTime(String(d.start), tz)} – ${svcTime(String(d.end), tz, { hour: "numeric", minute: "2-digit" })}` };
     case "note_added": return { icon: <NoteIcon />, cls: "ico-note", what: "Note" };
-    case "completed": return { icon: <WrenchIcon />, cls: "ico-reply", what: d.possibleComplaint ? "Completed · flagged as a possible complaint" : "Completed" };
+    case "completed": return {
+      icon: <WrenchIcon />, cls: "ico-reply",
+      what: ["Completed", d.withoutOnSite ? `without an on-site visit: ${String(d.offsiteReason)}` : "", d.possibleComplaint ? "flagged as a possible complaint" : ""].filter(Boolean).join(" · "),
+    };
     default: return { icon: <NoteIcon />, cls: "", what: e.type };
   }
 }
@@ -43,6 +46,7 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
   const start = local(w.scheduledStart);
   const hours = w.scheduledStart && w.scheduledEnd ? (new Date(w.scheduledEnd).getTime() - new Date(w.scheduledStart).getTime()) / 3_600_000 : 2;
   const productLine = w.asset?.productLine;
+  const wasOnSite = w.status === "on_site" || w.events.some((e) => e.type === "status_changed" && e.detail?.to === "on_site");
 
   return (
     <>
@@ -127,6 +131,12 @@ export default async function WorkOrderPage({ params }: { params: Promise<{ id: 
               <ActionForm action={act} className="card-body">
                 <input type="hidden" name="kind" value="complete" />
                 <textarea name="resolution" required minLength={5} placeholder="What was found and done, parts replaced, function checks and results…" />
+                {!wasOnSite ? (
+                  <label>Reason for completing without an on-site visit <span className="req">*</span>
+                    <textarea name="offsiteReason" required minLength={10} style={{ minHeight: 60 }}
+                      placeholder="This work order never reached On site. E.g. fixed remotely, customer resolved it, duplicate, no longer needed…" />
+                  </label>
+                ) : null}
                 <label className="check"><input type="checkbox" name="possibleComplaint" /> Findings may indicate a complaint (the device didn't perform as intended). This flags the linked ticket for complaint review.</label>
                 <div className="btn-group" style={{ justifyContent: "space-between", alignItems: "center" }}>
                   <Submit>Complete work order</Submit>

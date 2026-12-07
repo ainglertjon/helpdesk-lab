@@ -190,7 +190,12 @@ const woAction = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("assign"), technicianId: optId.transform((v) => v ?? null) }),
   z.object({ kind: z.literal("schedule"), technicianId: z.string().uuid("Pick a technician"), start: z.coerce.date(), end: z.coerce.date() }),
   z.object({ kind: z.literal("note"), body: z.string().trim().min(1).max(4000) }),
-  z.object({ kind: z.literal("complete"), resolution: z.string().trim().min(5, "Describe what was done").max(4000), possibleComplaint: z.coerce.boolean().default(false) }),
+  z.object({
+    kind: z.literal("complete"),
+    resolution: z.string().trim().min(5, "Describe what was done").max(4000),
+    possibleComplaint: z.coerce.boolean().default(false),
+    offsiteReason: optText(1000),
+  }),
   z.object({ kind: z.literal("cancel"), reason: z.string().trim().min(3, "Give a reason").max(1000) }),
 ]);
 

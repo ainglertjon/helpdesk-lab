@@ -92,7 +92,7 @@ export type WorkOrderAction =
   | { kind: "assign"; technicianId: string | null }
   | { kind: "schedule"; technicianId: string; start: Date; end: Date }
   | { kind: "note"; body: string }
-  | { kind: "complete"; resolution: string; possibleComplaint: boolean }
+  | { kind: "complete"; resolution: string; possibleComplaint: boolean; offsiteReason?: string | null }
   | { kind: "cancel"; reason: string };
 
 export async function applyWorkOrderAction(id: string, action: WorkOrderAction, actor: string) {
@@ -145,8 +145,16 @@ export async function applyWorkOrderAction(id: string, action: WorkOrderAction, 
         return;
       case "complete": {
         if (!w.technicianId) throw new LinkError("Assign the technician who did the work first.");
+        // Closing without anyone on site (remote fix, customer resolved it, duplicate…) needs a recorded reason.
+        const wasOnSite = w.status === "on_site" || (await tx.workOrderEvent.count({
+          where: { workOrderId: id, type: "status_changed", detail: { path: ["to"], equals: "on_site" } },
+        })) > 0;
+        const offsiteReason = action.offsiteReason?.trim() || null;
+        if (!wasOnSite && (!offsiteReason || offsiteReason.length < 10)) {
+          throw new LinkError("This work order never reached On site. Give a reason for completing it without a site visit (at least 10 characters).");
+        }
         await tx.workOrder.update({ where: { id }, data: { resolution: action.resolution } });
-        await event("completed", { possibleComplaint: action.possibleComplaint }, action.resolution);
+        await event("completed", { possibleComplaint: action.possibleComplaint, withoutOnSite: !wasOnSite, ...(wasOnSite ? {} : { offsiteReason }) }, action.resolution);
         await setStatus("completed");
         // Servicing records must be reviewed for complaint content: flag it on the ticket.
         if (action.possibleComplaint && w.ticketId) {
