@@ -54,7 +54,7 @@ export const DEFAULT_SLA_SETTINGS: SlaSettings = {
       name: "Complaint decision",
       match: { types: ["incident", "feedback"] },
       metrics: [
-        { key: "complaint_decision", label: "Complaint decision", start: "aware_at", stop: "complaint_decided", targetMinutes: 2 * BUSINESS_DAY_MINUTES, time: "business", pauseStates: [], warnAt: [50, 80] },
+        { key: "complaint_decision", label: "Complaint decision", start: "aware_at", stop: "complaint_decided", targetMinutes: 3 * BUSINESS_DAY_MINUTES, time: "business", pauseStates: [], warnAt: [50, 80] },
       ],
     },
     {
