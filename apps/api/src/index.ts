@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { Prisma } from "@prisma/client";
-import { z, ZodError } from "zod";
+import { z } from "zod";
+import { validationMessage } from "./errors.js";
 import {
   ACCOUNT_TIERS, ANSWERS, ASSET_STATUSES, COMPLAINT_STATUSES, CONTACT_ROLES, IVDR_DECISIONS, LAB_TYPES, MDR_DECISIONS, PATIENT_IMPACTS,
   PRIORITIES, PRODUCT_LINES, REGIMES, TICKET_STATES, TICKET_TYPES, WORK_ORDER_STATUSES, WORK_ORDER_TYPES,
@@ -299,10 +300,8 @@ app.get("/settings/references", async (_req, res) => { res.json(await getReferen
 app.put("/settings/references", async (req, res) => { res.json(await saveReferenceSettings(req.body)); });
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  if (err instanceof ZodError) {
-    res.status(400).json({ error: err.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ") });
-    return;
-  }
+  const invalid = validationMessage(err);
+  if (invalid !== null) { res.status(400).json({ error: invalid }); return; }
   if (err instanceof LinkError) { res.status(400).json({ error: err.message }); return; }
   if (err instanceof AssistantUnavailable) { res.status(503).json({ error: err.message }); return; }
   if (err instanceof CallAssistError) { console.error(err.message, err.model, err.usage); res.status(502).json({ error: err.message }); return; }
