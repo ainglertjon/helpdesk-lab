@@ -25,6 +25,6 @@ Personal experimental project. Synthetic data only: never copy code, config, doc
 Work follows `docs/project/working-agreement.md` (the `engineering-process` skill, adapted): branch per task, `bash scripts/dev/gates.sh` before every push (pre-push hook: `git config core.hooksPath scripts/githooks`), review chain against `docs/project/review-rules.md`, evidence in the PR, and the owner approves every merge. Read `docs/project/pitfalls.md` before starting.
 
 ## Commands
-- `npm run dev` · `npm run check` (typecheck + tests + grader tests, no API key needed) · `npm run db:migrate -- --name <change>` · `npm run db:seed`
+- `npm run dev` · `npm run check` (typecheck + tests + grader tests, no API key needed) · `npm run test:int` (API routes against a local Postgres test database) · `npm run db:migrate -- --name <change>` · `npm run db:seed`
 - Model eval (paid, ask first): `npm run eval:command` / `npm run eval:call`; regenerate the case list with `npm run eval:cases`.
 - Schema changes: edit `prisma/schema.prisma`, then `npm run db:migrate -- --name <change>`.

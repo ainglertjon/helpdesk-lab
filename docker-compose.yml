@@ -1,3 +1,6 @@
+# Fixed project name: every checkout and git worktree shares this one database container
+# (otherwise compose names the project after the folder and a worktree tries to bind 5433 again).
+name: helpdesk-lab
 services:
   db:
     image: postgres:16-alpine

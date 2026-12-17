@@ -26,6 +26,7 @@ The loop in the `engineering-process` skill, with these specifics:
   bash scripts/dev/guards.sh "$BASE"   # secrets, .env files, eval transcripts; prints review-rule sections touched
   npx prisma generate                  # the API's types come from the Prisma client
   npm run check                        # type check, unit tests (shared, api) and, where present, grader tests
+  npm run test:int                     # API routes against a local Postgres test database (needs Docker Desktop)
   npm run build:web                    # Next.js production build
   ```
 

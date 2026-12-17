@@ -21,6 +21,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "test:eval": "vitest run --root evals/assistant",
+    "test:int": "npm run db:up && npm run test:int -w @helpdesk-lab/api",
     "eval:cases": "tsx evals/assistant/cases-md.ts",
     "eval:command": "tsx --env-file-if-exists=.env evals/assistant/run-eval.mjs --flow .claude/hillclimb/assist-command --model claude-opus-5-5",
     "eval:call": "tsx --env-file-if-exists=.env evals/assistant/run-eval.mjs --flow .claude/hillclimb/call-insight --model claude-opus-5-5",
