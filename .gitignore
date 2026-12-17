@@ -9,3 +9,11 @@ coverage/
 !.env.example
 *.tsbuildinfo
 next-env.d.ts
+
+# Eval runs: keep cases and _state.json, not bulky or derived output
+.claude/hillclimb/**/traces/
+.claude/hillclimb/**/report.html
+.claude/hillclimb/**/state.json
+.claude/hillclimb/**/trajectory/
+.claude/hillclimb/**/progress.txt
+.claude/hillclimb/**/baseline/ref/

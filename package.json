@@ -12,14 +12,19 @@
     "build:web": "turbo run build --filter=@helpdesk-lab/web",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "check": "npm run typecheck && npm test",
+    "check": "npm run typecheck && npm test && npm run test:eval",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test:eval": "vitest run --root evals/assistant",
+    "eval:cases": "tsx evals/assistant/cases-md.ts",
+    "eval:command": "tsx --env-file-if-exists=.env evals/assistant/run-eval.mjs --flow .claude/hillclimb/assist-command --model claude-opus-5-5",
+    "eval:call": "tsx --env-file-if-exists=.env evals/assistant/run-eval.mjs --flow .claude/hillclimb/call-insight --model claude-opus-5-5",
+    "eval:report": "node evals/assistant/build-report-lite.mjs"
   },
   "prisma": {
     "schema": "prisma/schema.prisma"
@@ -28,7 +33,8 @@
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",
     "turbo": "^2.3.3",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
   },
   "dependencies": {
     "@prisma/client": "^6.1.0",

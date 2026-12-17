@@ -26,6 +26,10 @@ The cost is computation on read. The benefit is that policy and history stay sep
 
 **Field service**: technicians with product-line skills, work orders raised from tickets, a status path, scheduling with double-booking checks, an on-site SLA and a day-view dispatch board.
 
+**Assistant, by voice or typing**: on a ticket, tell it what to do ("send the power loss macro and set it to pending customer"). Claude searches the product documents and standard responses, then proposes replies, notes, workarounds, status or priority changes and work orders, with the document sections it used. You review, edit and apply; history records that the assistant drafted it. It never makes complaint or reportability decisions. The **call assistant** listens to a call transcript (microphone or a demo call read aloud) and suggests the next questions, the manual sections to open, the matching lab, contact and instrument, and whether the call may be a complaint, then creates the ticket on your click. Voice uses the browser's speech recognition (Chrome or Edge).
+
+**Product documents** (`knowledge/`): a fictional instructions for use, operator manual, field safety notice, blood culture manual and support handbook that the assistant grounds its answers in. How it's tested: [docs/assistant-testing.md](docs/assistant-testing.md).
+
 **Reports**: SLA attainment by milestone, volume, response and resolution times, complaint and reporting KPIs, field service KPIs (on-site SLA, first-time fix, utilization), instruments and accounts.
 
 ## Scope
@@ -47,7 +51,9 @@ npm run db:seed           # sample tickets (synthetic)
 npm run dev               # web http://localhost:3100 · api http://localhost:4100
 ```
 
-`npm run check` runs the type check and tests.
+`npm run check` runs the type check and tests (no API key or database needed).
+
+The assistant needs `ANTHROPIC_API_KEY` in `.env` (the API reads it; the browser never sees it). Without it the rest of the app works and the assistant says it isn't set up. The model eval: `npm run eval:command` and `npm run eval:call`, see [docs/assistant-testing.md](docs/assistant-testing.md).
 
 ### Sign-in and the API token
 
@@ -64,8 +70,11 @@ See [docs/DEPLOY.md](docs/DEPLOY.md) for the Railway setup.
 
 ```
 apps/api/src       index.ts (routes) · tickets.ts (the one place clocks are attached) · settings.ts
-apps/web/src       app/ pages and actions.ts · components/clock.tsx · lib/api.ts (all API calls)
-packages/shared    types.ts · calendar.ts · clocks.ts · defaults.ts · settings-schema.ts (+ tests)
+                   assist.ts (ticket assistant) · call-assist.ts (call assistant) · model.ts (the one Claude client)
+apps/web/src       app/ pages and actions.ts · components/clock.tsx · components/dictation.tsx · lib/api.ts (all API calls)
+packages/shared    types.ts · calendar.ts · clocks.ts · defaults.ts · settings-schema.ts · knowledge.ts · macros.ts · assist.ts (+ tests)
+knowledge          fictional product documents the assistant cites
+evals/assistant    test conditions, eval harness and grader tests
 prisma             schema.prisma · seed.ts
 ```
 
