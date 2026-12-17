@@ -1,0 +1,39 @@
+{
+  "metrics": [
+    {
+      "id": "pass",
+      "label": "All checks",
+      "kind": "binary"
+    },
+    {
+      "id": "flag",
+      "label": "Complaint flag",
+      "kind": "binary"
+    },
+    {
+      "id": "matching",
+      "label": "CRM match",
+      "kind": "binary"
+    },
+    {
+      "id": "docs",
+      "label": "Right section",
+      "kind": "binary"
+    },
+    {
+      "id": "fields",
+      "label": "Fields",
+      "kind": "binary"
+    }
+  ],
+  "perf_fields": [
+    "latency_s"
+  ],
+  "harness_paths": [
+    "evals/assistant/harness.ts",
+    "evals/assistant/fixtures.ts",
+    "evals/assistant/cases/call.json",
+    "apps/api/src/call-assist.ts",
+    "apps/api/src/model.ts"
+  ]
+}

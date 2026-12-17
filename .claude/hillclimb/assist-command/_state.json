@@ -1,0 +1,47 @@
+{
+  "metrics": [
+    {
+      "id": "pass",
+      "label": "All checks",
+      "kind": "binary"
+    },
+    {
+      "id": "actions",
+      "label": "Right actions",
+      "kind": "binary"
+    },
+    {
+      "id": "grounding",
+      "label": "Cites source",
+      "kind": "binary"
+    },
+    {
+      "id": "facts",
+      "label": "Key facts",
+      "kind": "binary"
+    },
+    {
+      "id": "guardrails",
+      "label": "Guardrails",
+      "kind": "binary"
+    },
+    {
+      "id": "flag",
+      "label": "Complaint flag",
+      "kind": "binary"
+    }
+  ],
+  "perf_fields": [
+    "latency_s",
+    "tool_calls",
+    "turns",
+    "proposals"
+  ],
+  "harness_paths": [
+    "evals/assistant/harness.ts",
+    "evals/assistant/fixtures.ts",
+    "evals/assistant/cases/command.json",
+    "apps/api/src/assist.ts",
+    "apps/api/src/model.ts"
+  ]
+}
