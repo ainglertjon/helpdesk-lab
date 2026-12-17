@@ -38,6 +38,8 @@ define_gates() {
   gate prisma full   'npx prisma generate'
   # check = typecheck + unit tests (+ grader tests once evals/ exists); turbo prints each suite's "N passed".
   gate check  full   'npm run check' 'Tests.*[0-9]+ passed'
+  # API routes against a local test database (helpdesk_test); starts Postgres via docker compose.
+  gate int    full   'npm run test:int' 'Tests.*[0-9]+ passed'
   gate web    full   'npm run build:web' 'Compiled successfully|Generating static pages'
 }
 # Paths (extended regex, matched against each changed path) that count as
