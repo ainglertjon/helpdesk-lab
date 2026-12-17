@@ -7,7 +7,13 @@ Personal experimental project. Synthetic data only: never copy code, config, doc
 - `apps/api`: Express 5 + Prisma. Routes in `src/index.ts`, logic in `src/tickets.ts` and `src/settings.ts`.
 - `apps/web`: Next.js 15 App Router. Pages are server components; changes go through Server Actions in `src/app/actions.ts`; every API call goes through `src/lib/api.ts`.
 
+- `apps/api/src/assist.ts` (ticket assistant: tool loop, read tools run, write tools only record proposals) and `call-assist.ts` (call assistant: one structured-output call). `model.ts` is the only place that creates the Claude client; everything else takes a `CreateMessage` so tests use a scripted fake.
+- `knowledge/`: fictional product documents (front matter + numbered `##` sections), cited as `DOC-ID §n`.
+
 ## Rules
+- **The assistant proposes, a person applies.** Model output never writes to the database directly. Proposals go through the normal ticket/work order actions with an `assist` mark. Never add a tool, proposal kind or code path that lets the model make complaint or reportability decisions.
+- **The model perceives, code judges.** Citations, quotes used as complaint evidence and CRM matches are checked in code. Keep those checks out of prompts-only.
+- Product facts in prompts, macros and tests come from `knowledge/`. If you change a document, run `npm run check`: search tests pin sections.
 - **Settings, not constants.** Anything a support lead might change (targets, calendars, pause states, priorities in policies) lives in the `Setting` table and is edited in the UI.
 - **Clocks are computed, never stored.** `computeClocks` in `packages/shared/src/clocks.ts` is the only clock logic, and `apps/api/src/tickets.ts` `present()` is the only place it's called.
 - **History is append-only.** Write a `TicketEvent` for every change, in the same transaction as the ticket update. Never update or delete events.
