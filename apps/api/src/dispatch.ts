@@ -6,7 +6,7 @@ import {
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db.js";
 import { getSlaSettings } from "./settings.js";
-import { LinkError } from "./tickets.js";
+import { LinkError, type AssistMark } from "./tickets.js";
 
 // ─── Technicians ──────────────────────────────────────────────────────────────
 
@@ -62,7 +62,10 @@ export async function getWorkOrder(id: string) {
 
 export async function createWorkOrder(input: {
   summary: string; type: string; priority?: string | null; ticketId?: string | null; accountId?: string | null; assetId?: string | null;
+  /** Set when the agent applied an assistant proposal; recorded on the events so history shows it. */
+  assist?: AssistMark;
 }, actor: string) {
+  const detail = input.assist ? { assist: { ...input.assist } } : undefined;
   return prisma.$transaction(async (tx) => {
     const ticket = input.ticketId ? await tx.ticket.findUnique({ where: { id: input.ticketId } }) : null;
     if (input.ticketId && !ticket) throw new LinkError("That ticket doesn't exist.");
@@ -77,11 +80,11 @@ export async function createWorkOrder(input: {
     const w = await tx.workOrder.create({
       data: {
         summary: input.summary, type: input.type, priority, ticketId: ticket?.id ?? null, accountId, assetId: asset?.id ?? null,
-        events: { create: [{ type: "created", actor }, { type: "status_changed", detail: { from: null, to: "new" }, actor }] },
+        events: { create: [{ type: "created", actor, detail }, { type: "status_changed", detail: { from: null, to: "new" }, actor }] },
       },
     });
     if (ticket) {
-      await tx.ticketEvent.create({ data: { ticketId: ticket.id, type: "note_added", body: `Work order WO-${String(w.number).padStart(5, "0")} created: ${input.summary}`, actor } });
+      await tx.ticketEvent.create({ data: { ticketId: ticket.id, type: "note_added", body: `Work order WO-${String(w.number).padStart(5, "0")} created: ${input.summary}`, actor, detail } });
     }
     return w.id;
   });

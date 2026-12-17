@@ -93,12 +93,16 @@ export async function createTicket(input: { subject: string; requester?: string 
   });
 }
 
+/** Present when the agent applied an assistant proposal; stored in the event detail so history shows it. */
+export interface AssistMark { instruction: string; edited: boolean; sources: string[] }
+const assistDetail = (a?: AssistMark) => (a ? { assist: { ...a } } : undefined);
+
 export type TicketAction =
-  | { kind: "reply"; body: string }
-  | { kind: "note"; body: string }
-  | { kind: "state"; to: TicketState }
-  | { kind: "priority"; to: string }
-  | { kind: "workaround"; body: string }
+  | { kind: "reply"; body: string; assist?: AssistMark }
+  | { kind: "note"; body: string; assist?: AssistMark }
+  | { kind: "state"; to: TicketState; assist?: AssistMark }
+  | { kind: "priority"; to: string; assist?: AssistMark }
+  | { kind: "workaround"; body: string; assist?: AssistMark }
   | { kind: "links"; accountId: string | null; contactId: string | null; assetId: string | null }
   | { kind: "complaint"; to: ComplaintStatus; rationale: string }
   | { kind: "impact"; to: PatientImpact; rationale?: string | null }
@@ -147,22 +151,22 @@ async function applyInTx(tx: Prisma.TransactionClient, id: string, action: Ticke
     const t = await tx.ticket.findUniqueOrThrow({ where: { id } });
     switch (action.kind) {
       case "reply":
-        await tx.ticketEvent.create({ data: { ticketId: id, type: "reply_sent", body: action.body, actor } });
+        await tx.ticketEvent.create({ data: { ticketId: id, type: "reply_sent", body: action.body, actor, detail: assistDetail(action.assist) } });
         if (t.state === "new") await setState(tx, t.id, t.state, "open", actor);
         break;
       case "note":
-        await tx.ticketEvent.create({ data: { ticketId: id, type: "note_added", body: action.body, actor } });
+        await tx.ticketEvent.create({ data: { ticketId: id, type: "note_added", body: action.body, actor, detail: assistDetail(action.assist) } });
         break;
       case "workaround":
-        await tx.ticketEvent.create({ data: { ticketId: id, type: "workaround_recorded", body: action.body, actor } });
+        await tx.ticketEvent.create({ data: { ticketId: id, type: "workaround_recorded", body: action.body, actor, detail: assistDetail(action.assist) } });
         break;
       case "state":
-        if (action.to !== t.state) await setState(tx, t.id, t.state, action.to, actor);
+        if (action.to !== t.state) await setState(tx, t.id, t.state, action.to, actor, action.assist);
         break;
       case "priority":
         if (action.to !== t.priority) {
           await tx.ticket.update({ where: { id }, data: { priority: action.to } });
-          await tx.ticketEvent.create({ data: { ticketId: id, type: "priority_changed", detail: { from: t.priority, to: action.to }, actor } });
+          await tx.ticketEvent.create({ data: { ticketId: id, type: "priority_changed", detail: { from: t.priority, to: action.to, ...assistDetail(action.assist) }, actor } });
         }
         break;
       case "links": {
@@ -262,7 +266,7 @@ async function assess(
   }
 }
 
-async function setState(tx: Prisma.TransactionClient, id: string, from: string, to: string, actor: string) {
+async function setState(tx: Prisma.TransactionClient, id: string, from: string, to: string, actor: string, assist?: AssistMark) {
   await tx.ticket.update({ where: { id }, data: { state: to } });
-  await tx.ticketEvent.create({ data: { ticketId: id, type: "state_changed", detail: { from, to }, actor } });
+  await tx.ticketEvent.create({ data: { ticketId: id, type: "state_changed", detail: { from, to, ...assistDetail(assist) }, actor } });
 }

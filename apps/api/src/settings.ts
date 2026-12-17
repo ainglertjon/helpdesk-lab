@@ -1,6 +1,6 @@
 import {
-  DEFAULT_COMPLAINT_SETTINGS, DEFAULT_REFERENCE_SETTINGS, DEFAULT_SLA_SETTINGS, parseComplaintSettings, parseReferenceSettings, parseSlaSettings,
-  type ComplaintSettings, type ReferenceSettings, type SlaSettings,
+  DEFAULT_COMPLAINT_SETTINGS, DEFAULT_MACRO_SETTINGS, DEFAULT_REFERENCE_SETTINGS, DEFAULT_SLA_SETTINGS, parseComplaintSettings, parseMacroSettings, parseReferenceSettings, parseSlaSettings,
+  type ComplaintSettings, type MacroSettings, type ReferenceSettings, type SlaSettings,
 } from "@helpdesk-lab/shared";
 import { prisma } from "./db.js";
 
@@ -26,6 +26,9 @@ export const saveSlaSettings = (input: unknown) => write("sla", input, parseSlaS
 
 export const getComplaintSettings = (): Promise<ComplaintSettings> => read("complaint", DEFAULT_COMPLAINT_SETTINGS, parseComplaintSettings);
 export const saveComplaintSettings = (input: unknown) => write("complaint", input, parseComplaintSettings);
+
+export const getMacroSettings = (): Promise<MacroSettings> => read("macros", DEFAULT_MACRO_SETTINGS, parseMacroSettings);
+export const saveMacroSettings = (input: unknown) => write("macros", input, parseMacroSettings);
 
 export const getReferenceSettings =(): Promise<ReferenceSettings> => read("references", DEFAULT_REFERENCE_SETTINGS, parseReferenceSettings);
 export const saveReferenceSettings = (input: unknown) => write("references", input, parseReferenceSettings);

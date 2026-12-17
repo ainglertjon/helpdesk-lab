@@ -15,8 +15,12 @@ import { loadSampleData } from "./sample-data.js";
 import { prisma } from "./db.js";
 import { applyAction, createTicket, getTicket, LinkError, listTickets, type TicketAction } from "./tickets.js";
 import {
-  getComplaintSettings, getReferenceSettings, getSlaSettings, saveComplaintSettings, saveReferenceSettings, saveSlaSettings,
+  getComplaintSettings, getMacroSettings, getReferenceSettings, getSlaSettings, saveComplaintSettings, saveMacroSettings, saveReferenceSettings, saveSlaSettings,
 } from "./settings.js";
+import { runAssist, type AssistTicket } from "./assist.js";
+import { analyzeCall, CallAssistError } from "./call-assist.js";
+import { knowledge } from "./knowledge.js";
+import { ASSIST_MODEL, AssistantUnavailable, liveCreateMessage } from "./model.js";
 import { createAccount, createAsset, createContact, directory, getAccount, getAsset, listAccounts, listAssets, listContacts, setAssetStatus } from "./crm.js";
 
 const app = express();
@@ -55,12 +59,15 @@ const newTicket = z.object({
   assetId: optId,
 });
 
+// Set when the agent applied a change the assistant proposed: recorded on the event so history shows it.
+const assist = z.object({ instruction: z.string().trim().max(2000), edited: z.boolean().default(false), sources: z.array(z.string().max(60)).max(8).default([]) }).optional();
+
 const action = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("reply"), body: z.string().min(1) }),
-  z.object({ kind: z.literal("note"), body: z.string().min(1) }),
-  z.object({ kind: z.literal("workaround"), body: z.string().min(1) }),
-  z.object({ kind: z.literal("state"), to: z.enum(TICKET_STATES) }),
-  z.object({ kind: z.literal("priority"), to: z.enum(PRIORITIES) }),
+  z.object({ kind: z.literal("reply"), body: z.string().min(1), assist }),
+  z.object({ kind: z.literal("note"), body: z.string().min(1), assist }),
+  z.object({ kind: z.literal("workaround"), body: z.string().min(1), assist }),
+  z.object({ kind: z.literal("state"), to: z.enum(TICKET_STATES), assist }),
+  z.object({ kind: z.literal("priority"), to: z.enum(PRIORITIES), assist }),
   z.object({ kind: z.literal("links"), accountId: optId.transform((v) => v ?? null), contactId: optId.transform((v) => v ?? null), assetId: optId.transform((v) => v ?? null) }),
   z.object({ kind: z.literal("complaint"), to: z.enum(COMPLAINT_STATUSES), rationale: z.string().trim().min(5, "Explain the decision (a sentence is enough)").max(4000) }),
   z.object({ kind: z.literal("impact"), to: z.enum(PATIENT_IMPACTS), rationale: optText(4000) }),
@@ -107,6 +114,16 @@ const newAsset = z.object({
   location: optText(120),
   installedAt: optDate,
   warrantyEnd: optDate,
+});
+
+type TicketView = NonNullable<Awaited<ReturnType<typeof getTicket>>>;
+const toAssistTicket = (t: TicketView): AssistTicket => ({
+  number: t.number, subject: t.subject, type: t.type, priority: t.priority, state: t.state, requester: t.requester,
+  account: t.account ? { name: t.account.name, tier: t.account.tier } : null,
+  contact: t.contact ? { name: t.contact.name, email: t.contact.email, role: t.contact.role } : null,
+  asset: t.asset ? { model: t.asset.model, serialNumber: t.asset.serialNumber, productLine: t.asset.productLine, status: t.asset.status } : null,
+  assessment: { complaint: t.assessment.complaint, patientImpact: t.assessment.patientImpact },
+  events: t.events.map((e) => ({ type: e.type, body: e.body, actor: e.actor, at: e.at.toISOString() })),
 });
 
 // Express 5 passes rejected promises to the error handler, so handlers can just throw.
@@ -183,6 +200,7 @@ const newWorkOrder = z.object({
   ticketId: optId,
   accountId: optId,
   assetId: optId,
+  assist,
 });
 
 const woAction = z.discriminatedUnion("kind", [
@@ -240,6 +258,41 @@ app.post("/admin/sample-data", async (req, res) => {
   res.json({ message: await loadSampleData(prisma) });
 });
 
+app.get("/settings/macros", async (_req, res) => { res.json(await getMacroSettings()); });
+app.put("/settings/macros", async (req, res) => { res.json(await saveMacroSettings(req.body)); });
+
+// ─── Assistant and product documents ────────────────────────────────────────
+
+const ASSIST_AGENT_NAME = process.env.ASSIST_AGENT_NAME ?? "Tarnwell Support";
+
+app.get("/knowledge", (_req, res) => {
+  res.json(knowledge().map(({ sections, ...d }) => ({ ...d, sections: sections.map((s) => ({ number: s.number, heading: s.heading })) })));
+});
+app.get("/knowledge/:id", (req, res) => {
+  const doc = knowledge().find((d) => d.id === req.params.id);
+  if (!doc) { notFound(res, "Document"); return; }
+  res.json(doc);
+});
+
+app.post("/assist/command", async (req, res) => {
+  const { ticketId, instruction } = z.object({ ticketId: z.string().uuid(), instruction: z.string().trim().min(2, "Say or type an instruction").max(2000) }).parse(req.body);
+  const t = await getTicket(ticketId);
+  if (!t) { notFound(res, "Ticket"); return; }
+  const run = await runAssist(toAssistTicket(t), instruction, {
+    createMessage: liveCreateMessage, docs: knowledge(), macros: (await getMacroSettings()).macros, model: ASSIST_MODEL, agentName: ASSIST_AGENT_NAME,
+  });
+  console.log(`assist/command ticket ${t.number} by ${actorOf(req)}: ${run.turns} turns, ${run.result.proposals.length} proposals, model ${run.result.model}, usage ${JSON.stringify(run.usage)}`);
+  res.json(run.result);
+});
+
+const callLine = z.object({ speaker: z.enum(["caller", "agent"]), text: z.string().trim().min(1).max(2000) });
+app.post("/assist/call", async (req, res) => {
+  const { lines } = z.object({ lines: z.array(callLine).min(1).max(400) }).parse(req.body);
+  const run = await analyzeCall(lines, await directory(), { createMessage: liveCreateMessage, docs: knowledge(), model: ASSIST_MODEL });
+  console.log(`assist/call ${lines.length} lines: model ${run.model}, usage ${JSON.stringify(run.usage)}`);
+  res.json(run.insight);
+});
+
 app.get("/settings/complaint",async (_req, res) => { res.json(await getComplaintSettings()); });
 app.put("/settings/complaint", async (req, res) => { res.json(await saveComplaintSettings(req.body)); });
 app.get("/settings/references", async (_req, res) => { res.json(await getReferenceSettings()); });
@@ -251,6 +304,8 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     return;
   }
   if (err instanceof LinkError) { res.status(400).json({ error: err.message }); return; }
+  if (err instanceof AssistantUnavailable) { res.status(503).json({ error: err.message }); return; }
+  if (err instanceof CallAssistError) { console.error(err.message, err.model, err.usage); res.status(502).json({ error: err.message }); return; }
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
     const field = String((err.meta?.target as string[] | undefined)?.join(", ") ?? "value");
     res.status(409).json({ error: `That ${field} is already in use.` });
