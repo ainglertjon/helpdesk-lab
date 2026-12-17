@@ -10,3 +10,8 @@ Each entry says what goes wrong and what to do instead, in one short paragraph, 
 - **No winget on this machine.** Install CLIs from their official release archives into `%LOCALAPPDATA%\Programs` and add that folder to the user PATH.
 - **`gates.sh` refuses a dirty checkout.** With work in progress in the main checkout, run the gates in a separate worktree (`git worktree add ../helpdesk-lab-gates <branch>`, then `npm ci` there).
 
+## Claude API
+
+- **The SDK's structured-output helpers use `zod/v4`.** The project's own schemas use zod 3. For a `betaZodOutputFormat` schema import `* as z from "zod/v4"` (zod 3.25 ships it); don't mix the two in one schema.
+- **A request with `output_config.format` from the zod helper holds a parse function.** `structuredClone` throws on it. Snapshot requests in tests with `JSON.parse(JSON.stringify(...))`, which is also what goes over the wire.
+- **Forced tool choice is rejected on current models.** `tool_choice` `any` or `tool` returns 400 on Claude Opus 5.5. Steer with the prompt and `strict: true` tools.

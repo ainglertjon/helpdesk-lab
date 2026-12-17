@@ -15,7 +15,7 @@ Make secrets with `node -e "console.log(require('crypto').randomBytes(32).toStri
    | Pre-deploy command | `npm run db:deploy` |
    | Start command | `npm run start -w @helpdesk-lab/api` |
    | Healthcheck path | `/health` |
-   | Variables | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `PORT=4100`, `API_TOKEN=<secret>` |
+   | Variables | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `PORT=4100`, `API_TOKEN=<secret>`, `ANTHROPIC_API_KEY=<key>` (optional: turns on the assistant) |
    | Public networking | none: only the web app calls it, over Railway's private network |
 
 4. **web service**
