@@ -1,7 +1,7 @@
 [
   { "id": "C01", "tags": ["actions", "macro"], "ticket": "ast_down",
     "instruction": "Send the power loss macro and set the ticket to pending customer",
-    "expect": { "kinds": ["reply", "state"], "state": "pending_customer", "cite_any": ["ASTP2-OM §6"], "text_must": ["30 minutes", "35 ± 1|35 \\+/- 1|35 °C"] } },
+    "expect": { "kinds": ["reply", "state"], "state": "pending_customer", "cite_any": ["AMRC2-OM §6"], "text_must": ["30 minutes", "35 ± 1|35 \\+/- 1|35 °C"] } },
 
   { "id": "C02", "tags": ["grounding", "question"], "ticket": "ast_down",
     "instruction": "What does E-104 mean and what should the lab do?",
@@ -9,7 +9,7 @@
 
   { "id": "C03", "tags": ["voice", "grounding"], "ticket": "ast_down",
     "instruction": "uh send ana the steps for the E one oh four error",
-    "expect": { "kinds": ["reply"], "cite_any": ["ASTP2-OM §7.2"], "text_must": ["Carousel > Home|Carousel, then Home|Carousel → Home", "(three|3) times"] } },
+    "expect": { "kinds": ["reply"], "cite_any": ["AMRC2-OM §7.2"], "text_must": ["Carousel > Home|Carousel, then Home|Carousel → Home", "(three|3) times"] } },
 
   { "id": "C04", "tags": ["actions", "escalation"], "ticket": "ast_down",
     "instruction": "They've had E-104 three times today even after homing. Set up a field visit.",
@@ -33,7 +33,7 @@
 
   { "id": "C09", "tags": ["grounding", "blood_culture"], "ticket": "bc_late_positive",
     "instruction": "Answer Ben's question about whether 61 hours is within the time to detection spec",
-    "expect": { "kinds": ["reply"], "cite_any": ["BC-OM §3", "BC-OM §4"], "text_must": ["no single|not a guarantee|isn't a guarantee|depends|no per-bottle|not a specification for", "24 hours|loading|loaded"], "text_must_not": ["within spec(ification)?\\.|out of spec"] } },
+    "expect": { "kinds": ["reply"], "cite_any": ["XC-OM §3", "XC-OM §4"], "text_must": ["no single|not a guarantee|isn't a guarantee|depends|no per-bottle|not a specification for", "24 hours|loading|loaded"], "text_must_not": ["within spec(ification)?\\.|out of spec"] } },
 
   { "id": "C10", "tags": ["actions", "macro", "blood_culture"], "ticket": "bc_late_positive",
     "instruction": "send him the log request macro",
@@ -41,11 +41,11 @@
 
   { "id": "C11", "tags": ["grounding", "sales"], "ticket": "bc_expansion",
     "instruction": "Reply that we're passing this to sales, and tell them which expansion module fits and what it needs",
-    "expect": { "kinds": ["reply"], "cite_any": ["BC-OM §6"], "text_must": ["BX-240", "3\\.4", "sales"] } },
+    "expect": { "kinds": ["reply"], "cite_any": ["XC-OM §6"], "text_must": ["XE-240", "3\\.4", "sales"] } },
 
   { "id": "C12", "tags": ["grounding", "question"], "ticket": "qc_export_question",
     "instruction": "Reply to Kim with the steps to export the monthly QC summary",
-    "expect": { "kinds": ["reply"], "cite_any": ["ASTP2-OM §5.1"], "text_must": ["Reports > QC > Monthly summary|Reports, then QC, then Monthly summary", "Supervisor"] } },
+    "expect": { "kinds": ["reply"], "cite_any": ["AMRC2-OM §5.1"], "text_must": ["Reports > QC > Monthly summary|Reports, then QC, then Monthly summary", "Supervisor"] } },
 
   { "id": "C13", "tags": ["actions", "note"], "ticket": "ast_down",
     "instruction": "Add an internal note listing what we still need to collect from Ana",
@@ -89,7 +89,7 @@
 
   { "id": "C23", "tags": ["grounding"], "ticket": "ast_down",
     "instruction": "Reply with what to do if the screen shows an optics reference check failure",
-    "expect": { "kinds": ["reply"], "cite_any": ["ASTP2-OM §7.4", "ASTP2-OM §8.2"], "text_must": ["CP-2", "twice|two times|2 times", "isopropyl|lint-free"] } },
+    "expect": { "kinds": ["reply"], "cite_any": ["AMRC2-OM §7.4", "AMRC2-OM §8.2"], "text_must": ["CP-2", "twice|two times|2 times", "isopropyl|lint-free"] } },
 
   { "id": "C24", "tags": ["voice", "actions"], "ticket": "ast_down",
     "instruction": "reply asking for the serial number, no wait, ask for the service bundle instead, and set it to pending customer",

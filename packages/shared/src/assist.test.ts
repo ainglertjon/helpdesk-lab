@@ -6,7 +6,7 @@ import { parseMacroSettings } from "./settings-schema.js";
 describe("proposalSchema", () => {
   it("accepts the six proposal kinds", () => {
     for (const p of [
-      { kind: "reply", body: "Hi", sources: ["ASTP2-OM §6"] },
+      { kind: "reply", body: "Hi", sources: ["AMRC2-OM §6"] },
       { kind: "note", body: "Checked" },
       { kind: "workaround", body: "Use the backup analyzer" },
       { kind: "state", to: "pending_customer" },

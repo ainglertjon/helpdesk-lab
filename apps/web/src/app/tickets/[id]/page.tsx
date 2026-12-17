@@ -16,7 +16,7 @@ import { Composer } from "./composer";
 import { AssessmentPanel } from "./assessment";
 import { AssistantPanel } from "./assistant";
 
-/** "drafted with the assistant (edited) · ASTP2-OM §6" when an applied proposal made this event. */
+/** "drafted with the assistant (edited) · AMRC2-OM §6" when an applied proposal made this event. */
 function assistLabel(e: EventDto): string | null {
   const a = (e.detail as { assist?: { edited?: boolean; sources?: string[] } } | null)?.assist;
   if (!a) return null;

@@ -8,7 +8,7 @@ export const AST_DOWN_TICKET: AssistTicket = {
   requester: "ana.ortiz@example.org",
   account: { name: "Riverbend Regional Medical Center", tier: "enterprise" },
   contact: { name: "Ana Ortiz", email: "ana.ortiz@example.org", role: "micro_supervisor" },
-  asset: { model: "AST-Prime 2", serialNumber: "ASTP2-004417", productLine: "id_ast", status: "down" },
+  asset: { model: "AMRcraft 2", serialNumber: "AMRC2-004417", productLine: "id_ast", status: "down" },
   assessment: { complaint: "not_assessed", patientImpact: "unknown" },
   events: [
     { type: "created", body: null, actor: "seed", at: "2026-12-16T08:00:00.000Z" },
@@ -30,10 +30,10 @@ export const DIRECTORY: Directory = {
     { id: "c-sam", name: "Sam Whitley", email: "sam.whitley@example.com", accountId: "acc-cedar" },
   ],
   assets: [
-    { id: "a-rb-ast", model: "AST-Prime 2", serialNumber: "ASTP2-004417", productLine: "id_ast", accountId: "acc-riverbend" },
-    { id: "a-rb-bc", model: "BC-480", serialNumber: "BC480-100231", productLine: "blood_culture", accountId: "acc-riverbend" },
-    { id: "a-ng-ast", model: "AST-Prime 2", serialNumber: "ASTP2-005102", productLine: "id_ast", accountId: "acc-northgate" },
-    { id: "a-cc-bc", model: "BC-240", serialNumber: "BC240-007716", productLine: "blood_culture", accountId: "acc-cedar" },
+    { id: "a-rb-ast", model: "AMRcraft 2", serialNumber: "AMRC2-004417", productLine: "id_ast", accountId: "acc-riverbend" },
+    { id: "a-rb-bc", model: "XC-480", serialNumber: "XC480-100231", productLine: "blood_culture", accountId: "acc-riverbend" },
+    { id: "a-ng-ast", model: "AMRcraft 2", serialNumber: "AMRC2-005102", productLine: "id_ast", accountId: "acc-northgate" },
+    { id: "a-cc-bc", model: "XC-240", serialNumber: "XC240-007716", productLine: "blood_culture", accountId: "acc-cedar" },
   ],
 };
 

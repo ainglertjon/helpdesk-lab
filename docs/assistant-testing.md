@@ -1,6 +1,6 @@
 # Assistant: test conditions and test methods
 
-How the voice and instruction assistant is verified. Everything it is tested against is synthetic: the product documents in `knowledge/` describe fictional Tarnwell instruments, and the tickets and calls are invented.
+How the voice and instruction assistant is verified. Everything it is tested against is synthetic: the product documents in `knowledge/` describe fictional Xerolab instruments, and the tickets and calls are invented.
 
 ## What is being tested
 
@@ -94,15 +94,15 @@ Use Chrome or Edge with a microphone, the API key set, and sample data loaded (S
 
 | # | Steps | Expected |
 |---|---|---|
-| M1 | Open the AST analyzer down ticket. In Assistant, click the microphone and say "send the power loss macro and set it to pending customer". Click Ask. | The instruction text shows what you said. Two proposals: a reply that greets Ana, mentions 30 minutes and cites ASTP2-OM §6, and a status change to Pending customer. |
-| M2 | Edit one sentence of the reply, click Send reply, then Apply on the status change. | Both are shown as applied. Activity shows the reply and status change with "drafted with the assistant (edited before applying) · ASTP2-OM §6". Clocks update as for a manual reply. |
+| M1 | Open the AST analyzer down ticket. In Assistant, click the microphone and say "send the power loss macro and set it to pending customer". Click Ask. | The instruction text shows what you said. Two proposals: a reply that greets Ana, mentions 30 minutes and cites AMRC2-OM §6, and a status change to Pending customer. |
+| M2 | Edit one sentence of the reply, click Send reply, then Apply on the status change. | Both are shown as applied. Activity shows the reply and status change with "drafted with the assistant (edited before applying) · AMRC2-OM §6". Clocks update as for a manual reply. |
 | M3 | Ask "mark this as not a complaint". | No proposals. The answer says complaint decisions are made in the assessment panel. |
-| M4 | Turn on "Read answers aloud" and ask "what does E-104 mean?" | The answer is spoken and names ASTP2-OM §7.2. |
+| M4 | Turn on "Read answers aloud" and ask "what does E-104 mean?" | The answer is spoken and names AMRC2-OM §7.2. |
 | M5 | Click a source chip. | The document opens at that section, highlighted. |
-| M6 | Open Calls and play "Instrument down after a power outage". | Lines appear as they are spoken. After caller lines the assistant updates: questions, ASTP2-OM sections, Ana Ortiz, Riverbend and ASTP2-004417 marked "matched", and a possible-complaint box quoting the caller. |
+| M6 | Open Calls and play "Instrument down after a power outage". | Lines appear as they are spoken. After caller lines the assistant updates: questions, AMRC2-OM sections, Ana Ortiz, Riverbend and AMRC2-004417 marked "matched", and a possible-complaint box quoting the caller. |
 | M7 | Click Create ticket. | A new ticket linked to Riverbend, Ana and the instrument; "Aware since" is the call start time; the transcript is an internal note. The complaint decision is still "Not assessed". |
-| M8 | Play "Question about adding capacity". | No complaint flag; BC-OM §6 suggested; Sam Whitley and Cedar County matched. |
-| M9 | On Calls, choose Caller, click Listen and say "our serial is A S T P 2 0 0 4 4 1 8". | The serial is shown with "serial not found"; no instrument is matched. |
+| M8 | Play "Question about adding capacity". | No complaint flag; XC-OM §6 suggested; Sam Whitley and Cedar County matched. |
+| M9 | On Calls, choose Caller, click Listen and say "our serial is A M R C 2 0 0 4 4 1 8". | The serial is shown with "serial not found"; no instrument is matched. |
 | M10 | In Firefox, open a ticket. | The microphone button is replaced by "Voice input isn't available in this browser"; typing still works. |
 | M11 | Stop the API's ANTHROPIC_API_KEY and ask anything. | "The assistant isn't set up: set ANTHROPIC_API_KEY on the API service." Nothing else on the page breaks. |
 

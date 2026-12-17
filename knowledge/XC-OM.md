@@ -1,22 +1,22 @@
 ---
-id: BC-OM
-title: BC-240 / BC-480 Blood Culture System Operator Manual
+id: XC-OM
+title: Xerocult XC-240 / XC-480 Blood Culture System Operator Manual
 revision: H
 effective: 2026-02-01
 products: [blood_culture]
-models: [BC-240, BC-480]
+models: [XC-240, XC-480]
 audience: customer
 ---
 
-FICTIONAL DOCUMENT for Helpdesk Lab. Tarnwell Diagnostics and the BC-240 / BC-480 do not exist.
+FICTIONAL DOCUMENT for Helpdesk Lab. Xerolab Diagnostics and the Xerocult XC-240 / XC-480 do not exist.
 
 ## 1 System overview
 
-The BC-240 and BC-480 incubate blood culture bottles at 35 to 37 °C, rock them continuously and read a colorimetric CO2 sensor in each bottle every 10 minutes. The BC-240 holds 240 bottles in four drawers. The BC-480 holds 480 bottles in eight drawers. Both use the same software (current version 3.6).
+The XC-240 and XC-480 incubate blood culture bottles at 35 to 37 °C, rock them continuously and read a colorimetric CO2 sensor in each bottle every 10 minutes. The XC-240 holds 240 bottles in four drawers. The XC-480 holds 480 bottles in eight drawers. Both use the same software (current version 3.6).
 
 ## 2 Bottles and specimen collection
 
-- Use Tarnwell aerobic (blue cap) and anaerobic (purple cap) bottles.
+- Use Xerolab aerobic (blue cap) and anaerobic (purple cap) bottles.
 - The recommended blood volume for adults is 8 to 10 mL per bottle. Lower volumes reduce the chance of detecting bacteremia.
 - Load bottles as soon as possible after collection. Bottles held at room temperature for more than 24 hours before loading may give late or false-negative results.
 
@@ -52,7 +52,7 @@ Shown after a power loss for bottles whose last reading was more than 60 minutes
 
 ## 6 Capacity expansion
 
-A BC-240 can be expanded to 480 bottles with the BX-240 expansion module. It requires software 3.4 or later and is installed by Tarnwell service in about 4 hours. The BC-480 cannot be expanded further. Contact your Tarnwell sales representative for a quote.
+A XC-240 can be expanded to 480 bottles with the XE-240 expansion module. It requires software 3.4 or later and is installed by Xerolab service in about 4 hours. The XC-480 cannot be expanded further. Contact your Xerolab sales representative for a quote.
 
 ## 7 Maintenance
 
@@ -60,7 +60,7 @@ A BC-240 can be expanded to 480 bottles with the BX-240 expansion module. It req
 |---|---|---|
 | Weekly | Wipe drawer interiors with 70% isopropyl alcohol | Operator |
 | Monthly | Run the sensor check from Maintenance > Sensor check | Operator |
-| Every 12 months | Preventive maintenance and temperature verification | Tarnwell service |
+| Every 12 months | Preventive maintenance and temperature verification | Xerolab service |
 
 ## 8 Contacting support
 
