@@ -1,8 +1,9 @@
 // Validators for settings stored in the database, used by the API on every read and save.
 import { z } from "zod";
-import { ACCOUNT_TIERS, COMPLAINT_STATUSES, IVDR_DECISIONS, MDR_DECISIONS, PATIENT_IMPACTS, PRIORITIES, TICKET_STATES, TICKET_TYPES } from "./types.js";
+import { ACCOUNT_TIERS, COMPLAINT_STATUSES, IVDR_DECISIONS, MDR_DECISIONS, PATIENT_IMPACTS, PRIORITIES, PRODUCT_LINES, TICKET_STATES, TICKET_TYPES } from "./types.js";
 import type { ReferenceSettings, SlaSettings } from "./types.js";
 import type { ComplaintSettings } from "./complaint.js";
+import { MACRO_PLACEHOLDER_RE, MACRO_PLACEHOLDERS, type MacroSettings } from "./macros.js";
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM, e.g. 09:00");
 
@@ -117,4 +118,32 @@ export const complaintSettingsSchema = z
 
 export function parseComplaintSettings(input: unknown): ComplaintSettings {
   return complaintSettingsSchema.parse(input) as ComplaintSettings;
+}
+
+export const macroSettingsSchema = z
+  .object({
+    macros: z.array(z.object({
+      id,
+      title: z.string().trim().min(3).max(120),
+      productLines: z.array(z.enum(PRODUCT_LINES)).optional(),
+      body: z.string().min(10).max(6000),
+    })),
+  })
+  .superRefine((s, ctx) => {
+    const seen = new Set<string>();
+    const known = new Set<string>(MACRO_PLACEHOLDERS);
+    s.macros.forEach((m, i) => {
+      if (seen.has(m.id)) ctx.addIssue({ code: "custom", path: ["macros", i, "id"], message: `Duplicate macro id "${m.id}"` });
+      seen.add(m.id);
+      for (const [, name] of m.body.matchAll(new RegExp(MACRO_PLACEHOLDER_RE))) {
+        if (!known.has(name!)) ctx.addIssue({ code: "custom", path: ["macros", i, "body"], message: `Unknown placeholder {{${name}}}. Use one of: ${MACRO_PLACEHOLDERS.join(", ")}` });
+      }
+      if (/\{\{|\}\}/.test(m.body.replace(new RegExp(MACRO_PLACEHOLDER_RE), ""))) {
+        ctx.addIssue({ code: "custom", path: ["macros", i, "body"], message: "Unmatched {{ or }}. Placeholders are written {{name}}." });
+      }
+    });
+  });
+
+export function parseMacroSettings(input: unknown): MacroSettings {
+  return macroSettingsSchema.parse(input) as MacroSettings;
 }
