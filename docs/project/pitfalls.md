@@ -9,6 +9,7 @@ Each entry says what goes wrong and what to do instead, in one short paragraph, 
 - **Files have CRLF line endings.** A script that searches for multi-line text with `\n` (sed, a Node one-liner) silently finds nothing. Edit with an editor or a tool that matches lines, or normalize first.
 - **No winget on this machine.** Install CLIs from their official release archives into `%LOCALAPPDATA%\Programs` and add that folder to the user PATH.
 - **`npm run db:seed` doesn't load `.env`.** `tsx prisma/seed.ts` runs without `DATABASE_URL` and Prisma fails with "Environment variable not found". Run `npx tsx --env-file=.env prisma/seed.ts` (or set `DATABASE_URL` in the shell) until the script is fixed.
+- **Prisma refuses `migrate reset` from an AI agent.** It drops the database, so Prisma asks for the user's explicit consent. Tests don't need it: `test-int/global-setup.ts` creates `helpdesk_test` if missing and runs the non-destructive `migrate deploy`.
 - **`gates.sh` refuses a dirty checkout.** With work in progress in the main checkout, run the gates in a separate worktree (`git worktree add ../helpdesk-lab-gates <branch>`, then `npm ci` there).
 
 ## Claude API

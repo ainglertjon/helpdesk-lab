@@ -51,7 +51,7 @@ npm run db:seed           # sample tickets (synthetic)
 npm run dev               # web http://localhost:3100 · api http://localhost:4100
 ```
 
-`npm run check` runs the type check and tests (no API key or database needed).
+`npm run check` runs the type check and tests (no API key or database needed). `npm run test:int` runs the API routes against a separate local test database (`helpdesk_test`, created on first run; needs Docker Desktop).
 
 The assistant needs `ANTHROPIC_API_KEY` in `.env` (the API reads it; the browser never sees it). Without it the rest of the app works and the assistant says it isn't set up. The model eval: `npm run eval:command` and `npm run eval:call`, see [docs/assistant-testing.md](docs/assistant-testing.md).
 
