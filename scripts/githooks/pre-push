@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Git pre-push hook: a branch is pushed only at a commit whose content has a
+# recorded pass of the local gates (scripts/dev/gates.sh).
+# Enable per clone with:  git config core.hooksPath scripts/githooks
+#
+# Skipping it with --no-verify is for a tooling problem unrelated to the
+# change, and is the owner's call, never an agent's.
+#
+# Git gives one line per ref on stdin:
+#   <local ref> <local sha> <remote ref> <remote sha>
+# A delete pushes no commit, a tag is not a branch, and a commit already on
+# the remote's default branch was merged there: all three pass.
+set -u
+repo_root="$(git rev-parse --show-toplevel)" || exit 1
+remote="${1:-origin}"
+default_branch="${GATES_DEFAULT_BRANCH:-main}"
+zero="0000000000000000000000000000000000000000"
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "${local_sha:-}" ] || continue
+  [ "$local_sha" = "$zero" ] && continue
+  case "${remote_ref:-}" in refs/heads/*) ;; *) continue ;; esac
+  git merge-base --is-ancestor "$local_sha" "refs/remotes/$remote/$default_branch" 2>/dev/null && continue
+  if ! bash "$repo_root/scripts/dev/gates.sh" --check "$local_sha" >/dev/null; then
+    echo "pre-push: ${remote_ref#refs/heads/} is not pushed: $(git rev-parse --short "$local_sha") has no recorded pass. Run scripts/dev/gates.sh." >&2
+    status=1
+  fi
+done
+exit "$status"
