@@ -264,7 +264,7 @@ app.put("/settings/macros", async (req, res) => { res.json(await saveMacroSettin
 
 // ─── Assistant and product documents ────────────────────────────────────────
 
-const ASSIST_AGENT_NAME = process.env.ASSIST_AGENT_NAME ?? "Tarnwell Support";
+const ASSIST_AGENT_NAME = process.env.ASSIST_AGENT_NAME ?? "Xerolab Support";
 
 app.get("/knowledge", (_req, res) => {
   res.json(knowledge().map(({ sections, ...d }) => ({ ...d, sections: sections.map((s) => ({ number: s.number, heading: s.heading })) })));

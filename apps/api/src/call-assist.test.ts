@@ -5,16 +5,16 @@ import { DIRECTORY, fakeMessage, scripted, text } from "./test-fixtures.js";
 
 const docs = loadKnowledge();
 const lines = [
-  { speaker: "agent" as const, text: "Tarnwell support, this is Jo." },
-  { speaker: "caller" as const, text: "Hi, it's Lee Moreno at Northgate. Our AST prime two, serial A S T P 2 dash 0 0 5 1 0 2, gave a pip-taz susceptible on an E. coli and the reference lab says it's resistant. The doctor already started treatment on it." },
+  { speaker: "agent" as const, text: "Xerolab support, this is Jo." },
+  { speaker: "caller" as const, text: "Hi, it's Lee Moreno at Northgate. Our AMRcraft two, serial A M R C 2 dash 0 0 5 1 0 2, gave a pip-taz susceptible on an E. coli and the reference lab says it's resistant. The doctor already started treatment on it." },
 ];
 
 const base: CallOutput = {
   summary: "Lee Moreno at Northgate reports a discrepant piperacillin-tazobactam result.",
   caller_name: "Lee Moreno", lab_name: "Northgate", callback_phone: null,
-  instrument_model: "AST-Prime 2", serial_number: "ASTP2-005102", error_code: null, firmware: null,
+  instrument_model: "AMRcraft 2", serial_number: "AMRC2-005102", error_code: null, firmware: null,
   suggested_questions: [{ question: "Which firmware version is installed?", why: "FSN-2026-03 affects 4.1.x" }],
-  doc_keys: ["FSN-2026-03 §4", "ASTP2-OM §99"],
+  doc_keys: ["FSN-2026-03 §4", "AMRC2-OM §99"],
   possible_complaint: true,
   complaint_evidence: ["the reference lab says it's resistant", "the instrument caught fire"],
   screening: { deficiency: "yes", released: "yes", service: "no", information_only: "no" },
@@ -50,8 +50,8 @@ describe("analyzeCall", () => {
   });
 
   it("counts a section once however the model writes its key", () => {
-    const i = judgeCallOutput({ ...base, doc_keys: ["ASTP2-OM §6", "ASTP2-OM section 6", "astp2-om 6", "FSN-2026-03 §4", "ASTP2-OM §7.2"] }, lines, docs, DIRECTORY, "m");
-    expect(i.docs.map((d) => d.key)).toEqual(["ASTP2-OM §6", "FSN-2026-03 §4", "ASTP2-OM §7.2"]);
+    const i = judgeCallOutput({ ...base, doc_keys: ["AMRC2-OM §6", "AMRC2-OM section 6", "amrc2-om 6", "FSN-2026-03 §4", "AMRC2-OM §7.2"] }, lines, docs, DIRECTORY, "m");
+    expect(i.docs.map((d) => d.key)).toEqual(["AMRC2-OM §6", "FSN-2026-03 §4", "AMRC2-OM §7.2"]);
   });
 
   it("keeps what was said inside the <transcript> wrapper", () => {
@@ -67,11 +67,11 @@ describe("analyzeCall", () => {
 describe("matchDirectory", () => {
   const m = (o: Partial<CallOutput>) => matchDirectory({ serial_number: null, caller_name: null, lab_name: null, ...o }, DIRECTORY);
   it("matches serials regardless of spacing and dashes", () => {
-    expect(m({ serial_number: "astp2 004417" }).assetId).toBe("a-rb-ast");
-    expect(m({ serial_number: "ASTP2-004418" }).assetId).toBeNull(); // one digit off is not a match
+    expect(m({ serial_number: "amrc2 004417" }).assetId).toBe("a-rb-ast");
+    expect(m({ serial_number: "AMRC2-004418" }).assetId).toBeNull(); // one digit off is not a match
   });
   it("uses the instrument's lab and drops a contact from another lab", () => {
-    expect(m({ serial_number: "BC240-007716", caller_name: "Ana Ortiz" })).toMatchObject({ accountId: "acc-cedar", contactId: null, assetId: "a-cc-bc" });
+    expect(m({ serial_number: "XC240-007716", caller_name: "Ana Ortiz" })).toMatchObject({ accountId: "acc-cedar", contactId: null, assetId: "a-cc-bc" });
   });
   it("matches a lab by partial name only when it is unambiguous", () => {
     expect(m({ lab_name: "Cedar County" }).accountId).toBe("acc-cedar");

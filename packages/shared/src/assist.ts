@@ -51,7 +51,7 @@ export function lintCustomerText(text: string): string[] {
     out.push('Says "known issue" without naming a published notice (SUP-HB §1).');
   }
   if (/\b(remov(e|es|ing)|tak(e|es|ing) off|open(s|ing)?|unscrew(s|ing)?)\b[^.]{0,30}\b(rear|side|back)\s+(cover|panel)s?\b|\b(rear|side|back)\s+(cover|panel)s?\s+off\b/.test(t)) {
-    out.push("Asks the customer to open covers reserved for Tarnwell service (SUP-HB §1, ASTP2-IFU §7).");
+    out.push("Asks the customer to open covers reserved for Xerolab service (SUP-HB §1, AMRC2-IFU §7).");
   }
   if (/\b(root cause|the cause)\s+(is|was|appears to be|seems to be)\b|\b(is|was|were) caused by\b/.test(t)) {
     out.push("States a root cause. Say we're investigating instead (SUP-HB §1).");

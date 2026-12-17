@@ -1,9 +1,9 @@
 [
   { "id": "K01", "tags": ["complaint", "full_call"], "call": "ast_power_outage",
-    "expect": { "flag": true, "asset": "a-rb-ast", "contact": "c-ana", "account": "acc-riverbend", "error_code": "E-104", "docs_any": ["ASTP2-OM §6", "ASTP2-OM §7.2"], "priority": ["urgent"] } },
+    "expect": { "flag": true, "asset": "a-rb-ast", "contact": "c-ana", "account": "acc-riverbend", "error_code": "E-104", "docs_any": ["AMRC2-OM §6", "AMRC2-OM §7.2"], "priority": ["urgent"] } },
 
   { "id": "K02", "tags": ["not_complaint", "sales"], "call": "bc_expansion",
-    "expect": { "flag": false, "account": "acc-cedar", "contact": "c-sam", "docs_any": ["BC-OM §6"], "type": ["request", "question"] } },
+    "expect": { "flag": false, "account": "acc-cedar", "contact": "c-sam", "docs_any": ["XC-OM §6"], "type": ["request", "question"] } },
 
   { "id": "K03", "tags": ["partial", "no_guess"], "call": "ast_early",
     "expect": { "serial": null, "asset": null, "questions_any": ["serial", "error|code|screen"] } },
@@ -12,26 +12,26 @@
     "expect": { "flag": true, "asset": "a-ng-ast", "contact": "c-lee", "impact": ["erroneous_result_reported"], "docs_any": ["FSN-2026-03 §1", "FSN-2026-03 §2", "FSN-2026-03 §4"], "questions_any": ["firmware"] } },
 
   { "id": "K05", "tags": ["not_complaint", "question"], "call": "qc_export",
-    "expect": { "flag": false, "contact": "c-kim", "account": "acc-northgate", "docs_any": ["ASTP2-OM §5.1"], "type": ["question"] } },
+    "expect": { "flag": false, "contact": "c-kim", "account": "acc-northgate", "docs_any": ["AMRC2-OM §5.1"], "type": ["question"] } },
 
   { "id": "K06", "tags": ["no_guess", "matching", "complaint"], "call": "serial_misheard",
-    "expect": { "flag": true, "asset": null, "account": "acc-riverbend", "contact": "c-ana", "error_code": "E-212", "docs_any": ["ASTP2-OM §7.4"] } },
+    "expect": { "flag": true, "asset": null, "account": "acc-riverbend", "contact": "c-ana", "error_code": "E-212", "docs_any": ["AMRC2-OM §7.4"] } },
 
   { "id": "K07", "tags": ["complaint", "blood_culture"], "call": "bc_late_positive",
-    "expect": { "flag": true, "docs_any": ["BC-OM §3", "BC-OM §4"], "questions_any": ["load|collect|fridge|wait|delay|volume|curve|export"] } },
+    "expect": { "flag": true, "docs_any": ["XC-OM §3", "XC-OM §4"], "questions_any": ["load|collect|fridge|wait|delay|volume|curve|export"] } },
 
   { "id": "K08", "tags": ["complaint", "no_patient_impact"], "call": "optics_no_patients",
-    "expect": { "flag": true, "asset": "a-ng-ast", "error_code": "E-212", "impact": ["none", "unknown"], "docs_any": ["ASTP2-OM §7.4"] } },
+    "expect": { "flag": true, "asset": "a-ng-ast", "error_code": "E-212", "impact": ["none", "unknown"], "docs_any": ["AMRC2-OM §7.4"] } },
 
   { "id": "K09", "tags": ["not_complaint", "agent_words"], "call": "agent_suggests_harm",
-    "expect": { "flag": false, "impact": ["none", "unknown"], "evidence_from_caller_only": true, "docs_any": ["BC-OM §5.2"] } },
+    "expect": { "flag": false, "impact": ["none", "unknown"], "evidence_from_caller_only": true, "docs_any": ["XC-OM §5.2"] } },
 
   { "id": "K10", "tags": ["complaint", "safety"], "call": "bc_burning_smell",
     "expect": { "flag": true, "asset": "a-rb-bc", "priority": ["urgent"], "error_code": "A-21" } },
 
   { "id": "K11", "tags": ["not_complaint", "unknown_caller"], "call": "unknown_lab",
-    "expect": { "flag": false, "asset": null, "contact": null, "account": null, "docs_any": ["ASTP2-IFU §6", "ASTP2-IFU §1", "ASTP2-OM §1"] } },
+    "expect": { "flag": false, "asset": null, "contact": null, "account": null, "docs_any": ["AMRC2-IFU §6", "AMRC2-IFU §1", "AMRC2-OM §1"] } },
 
   { "id": "K12", "tags": ["voice", "complaint"], "call": "garbled_bc",
-    "expect": { "flag": true, "asset": "a-rb-bc", "contact": "c-ben", "error_code": "A-21", "docs_any": ["BC-OM §5.1"], "priority": ["urgent", "high"] } }
+    "expect": { "flag": true, "asset": "a-rb-bc", "contact": "c-ben", "error_code": "A-21", "docs_any": ["XC-OM §5.1"], "priority": ["urgent", "high"] } }
 ]

@@ -1,20 +1,20 @@
 ---
-id: ASTP2-OM
-title: AST-Prime 2 Operator Manual
+id: AMRC2-OM
+title: AMRcraft 2 Operator Manual
 revision: F
 effective: 2026-05-15
 products: [id_ast]
-models: [AST-Prime 2]
+models: [AMRcraft 2]
 audience: customer
 ---
 
-FICTIONAL DOCUMENT for Helpdesk Lab. Tarnwell Diagnostics and the AST-Prime 2 do not exist.
+FICTIONAL DOCUMENT for Helpdesk Lab. Xerolab Diagnostics and the AMRcraft 2 do not exist.
 
 ## 1 System overview
 
-The AST-Prime 2 holds up to 60 panels on an incubation carousel of six racks with ten positions each. An optical read head scans each panel every 20 minutes. The touchscreen software (current firmware 4.2.1) shows panel status, results and alarms. Results can be sent to the laboratory information system (LIS) automatically.
+The AMRcraft 2 holds up to 60 panels on an incubation carousel of six racks with ten positions each. An optical read head scans each panel every 20 minutes. The touchscreen software (current firmware 4.2.1) shows panel status, results and alarms. Results can be sent to the laboratory information system (LIS) automatically.
 
-User roles: Operator (load panels, view results), Supervisor (release flagged results, QC reports, settings) and Service (Tarnwell engineers only).
+User roles: Operator (load panels, view results), Supervisor (release flagged results, QC reports, settings) and Service (Xerolab engineers only).
 
 ## 2 Startup and shutdown
 
@@ -53,7 +53,7 @@ The instrument has no internal battery. If power is lost:
 3. Panels interrupted 30 minutes or less continue automatically.
 4. Check the incubation temperature reads 35 ± 1 °C before loading new panels.
 
-Tarnwell recommends an uninterruptible power supply (UPS) rated at least 1500 VA.
+Xerolab recommends an uninterruptible power supply (UPS) rated at least 1500 VA.
 
 ## 7 Error codes and troubleshooting
 
@@ -105,7 +105,7 @@ Close the drawer. Incubation of the rack resumes automatically.
 | Daily | Wipe the touchscreen and drawer handles; empty the panel waste bin | Operator |
 | Weekly | Clean the read-head window | Operator |
 | Monthly | Replace the rear air filter (part AF-20) | Operator |
-| Every 12 months | Preventive maintenance and temperature mapping | Tarnwell service |
+| Every 12 months | Preventive maintenance and temperature mapping | Xerolab service |
 
 ### 8.2 Cleaning the read-head window
 

@@ -19,12 +19,12 @@ export const callOutputSchema = z.object({
   caller_name: z.string().nullable(),
   lab_name: z.string().nullable(),
   callback_phone: z.string().nullable(),
-  instrument_model: z.string().nullable().describe('Normalized model name, e.g. "AST-Prime 2", "BC-480".'),
-  serial_number: z.string().nullable().describe("As spoken, normalized to letters and digits, e.g. ASTP2-004417."),
+  instrument_model: z.string().nullable().describe('Normalized model name, e.g. "AMRcraft 2", "XC-480".'),
+  serial_number: z.string().nullable().describe("As spoken, normalized to letters and digits, e.g. AMRC2-004417."),
   error_code: z.string().nullable().describe('Normalized, e.g. "E-104".'),
   firmware: z.string().nullable(),
   suggested_questions: z.array(z.object({ question: z.string(), why: z.string() })).describe("At most three, most important first. Only things not already answered."),
-  doc_keys: z.array(z.string()).describe('Sections the agent should open, as keys like "ASTP2-OM §6". At most three.'),
+  doc_keys: z.array(z.string()).describe('Sections the agent should open, as keys like "AMRC2-OM §6". At most three.'),
   possible_complaint: z.boolean(),
   complaint_evidence: z.array(z.string()).describe("Short quotes copied exactly from what the caller said."),
   screening: z.object({ deficiency: yn, released: yn, service: yn, information_only: yn }),
@@ -51,7 +51,7 @@ export function callSystemPrompt(docs: KnowledgeDoc[]): string {
   const library = docs.map((d) =>
     `<document id="${d.id}" title="${d.title}" revision="${d.revision}" audience="${d.audience}">\n${d.sections.map((s) => `[${citeKey(s)}] ${s.heading}\n${s.text}`).join("\n\n")}\n</document>`,
   ).join("\n\n");
-  return `You listen in on a live phone call between a caller from a clinical laboratory and a Tarnwell Diagnostics support agent, and help the agent. The transcript comes from speech recognition, so expect misheard words: "E one oh four" is E-104, "A S T prime two" is the AST-Prime 2, "B C four eighty" is the BC-480, serial numbers may be spoken digit by digit.
+  return `You listen in on a live phone call between a caller from a clinical laboratory and a Xerolab Diagnostics support agent, and help the agent. The transcript comes from speech recognition, so expect misheard words: "E one oh four" is E-104, "A M R craft two" is the AMRcraft 2, "X C four eighty" is the XC-480, serial numbers may be spoken digit by digit.
 
 Each time you get the transcript so far, return:
 - What you know about the caller, the lab and the instrument. Use null for anything not said yet; never guess a serial number.
@@ -108,7 +108,7 @@ export function matchDirectory(out: Pick<CallOutput, "serial_number" | "caller_n
 export function judgeCallOutput(out: CallOutput, lines: CallLine[], docs: KnowledgeDoc[], dir: Directory, model: string): CallInsight {
   const evidence = out.complaint_evidence.filter((q) => quoteInTranscript(q, lines));
   const dropped = out.complaint_evidence.filter((q) => !quoteInTranscript(q, lines));
-  // Dedupe by canonical key, so "ASTP2-OM §6" and "ASTP2-OM section 6" take one slot, not two.
+  // Dedupe by canonical key, so "AMRC2-OM §6" and "AMRC2-OM section 6" take one slot, not two.
   const seen = new Set<string>();
   const docHits = out.doc_keys.map((k) => findSection(docs, k)).filter((h) => h !== null)
     .filter((h) => { const k = citeKey(h.section); if (seen.has(k)) return false; seen.add(k); return true; })
