@@ -14,6 +14,14 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { LinkPickers } from "@/components/link-pickers";
 import { Composer } from "./composer";
 import { AssessmentPanel } from "./assessment";
+import { AssistantPanel } from "./assistant";
+
+/** "drafted with the assistant (edited) · ASTP2-OM §6" when an applied proposal made this event. */
+function assistLabel(e: EventDto): string | null {
+  const a = (e.detail as { assist?: { edited?: boolean; sources?: string[] } } | null)?.assist;
+  if (!a) return null;
+  return `drafted with the assistant${a.edited ? " (edited before applying)" : ""}${a.sources?.length ? ` · ${a.sources.join(", ")}` : ""}`;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -113,6 +121,8 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         )}
       </section>
 
+      <AssistantPanel ticketId={t.id} />
+
       <AssessmentPanel t={t} refs={refs} complaintSettings={complaintSettings} />
 
       <section className="card">
@@ -186,7 +196,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
                   <span className={`ico ${v.cls}`}>{v.icon}</span>
                   <div>
                     <div className="what">{v.what}</div>
-                    <div className="when">{e.actor} · <Time iso={e.at} /></div>
+                    <div className="when">{e.actor} · <Time iso={e.at} />{assistLabel(e) ? <span className="pill assisted">{assistLabel(e)}</span> : null}</div>
                     {e.body ? <div className={`body${v.internal ? " internal" : ""}`}>{e.body}</div> : null}
                   </div>
                 </li>
