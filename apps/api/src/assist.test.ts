@@ -15,13 +15,13 @@ describe("runAssist", () => {
   it("records a cited reply after searching, and returns the sources", async () => {
     const d = deps([
       fakeMessage([toolUse("search_docs", { query: "power loss panels", product_line: null })], "tool_use"),
-      fakeMessage([toolUse("propose_reply", { body: "Hi Ana,\n1. Discard panels interrupted more than 30 minutes.", sources: ["ASTP2-OM §6"] })], "tool_use"),
-      fakeMessage([text("Drafted a reply based on ASTP2-OM §6.")], "end_turn"),
+      fakeMessage([toolUse("propose_reply", { body: "Hi Ana,\n1. Discard panels interrupted more than 30 minutes.", sources: ["AMRC2-OM §6"] })], "tool_use"),
+      fakeMessage([text("Drafted a reply based on AMRC2-OM §6.")], "end_turn"),
     ]);
     const run = await runAssist(AST_DOWN_TICKET, "reply with the power loss steps", d);
     expect(run.result.proposals).toHaveLength(1);
-    expect(run.result.proposals[0]).toMatchObject({ kind: "reply", sources: ["ASTP2-OM §6"], warnings: [] });
-    expect(run.result.sources.map((s) => s.key)).toEqual(["ASTP2-OM §6"]);
+    expect(run.result.proposals[0]).toMatchObject({ kind: "reply", sources: ["AMRC2-OM §6"], warnings: [] });
+    expect(run.result.sources.map((s) => s.key)).toEqual(["AMRC2-OM §6"]);
     expect(run.turns).toBe(3);
     expect(run.usage.input_tokens).toBe(300);
   });
@@ -38,20 +38,20 @@ describe("runAssist", () => {
 
   it("rejects a source that wasn't read in this request, then accepts it after reading", async () => {
     const d = deps([
-      fakeMessage([toolUse("propose_reply", { body: "Hi Ana", sources: ["ASTP2-OM §7.2"] })], "tool_use"),
-      fakeMessage([toolUse("read_section", { key: "ASTP2-OM §7.2" }), toolUse("propose_reply", { body: "Hi Ana", sources: ["ASTP2-OM §7.2"] })], "tool_use"),
+      fakeMessage([toolUse("propose_reply", { body: "Hi Ana", sources: ["AMRC2-OM §7.2"] })], "tool_use"),
+      fakeMessage([toolUse("read_section", { key: "AMRC2-OM §7.2" }), toolUse("propose_reply", { body: "Hi Ana", sources: ["AMRC2-OM §7.2"] })], "tool_use"),
       fakeMessage([text("done")], "end_turn"),
     ]);
     const run = await runAssist(AST_DOWN_TICKET, "reply about E-104", d);
     const firstResult = resultOf(d.createMessage.calls[1]!.messages);
     expect(firstResult).toContain("wasn't searched or read");
     expect(firstResult).toContain('"is_error":true');
-    expect(run.result.proposals[0]).toMatchObject({ kind: "reply", sources: ["ASTP2-OM §7.2"] });
+    expect(run.result.proposals[0]).toMatchObject({ kind: "reply", sources: ["AMRC2-OM §7.2"] });
   });
 
   it("rejects invented sections and internal documents in customer replies", async () => {
     const d = deps([
-      fakeMessage([toolUse("propose_reply", { body: "Hi", sources: ["ASTP2-OM §99"] })], "tool_use"),
+      fakeMessage([toolUse("propose_reply", { body: "Hi", sources: ["AMRC2-OM §99"] })], "tool_use"),
       fakeMessage([toolUse("read_section", { key: "SUP-HB §4" }), toolUse("propose_reply", { body: "Hi", sources: ["SUP-HB §4"] }), toolUse("propose_note", { body: "Needs a visit", sources: ["SUP-HB §4"] })], "tool_use"),
       fakeMessage([text("done")], "end_turn"),
     ]);
@@ -160,33 +160,33 @@ describe("runAssist", () => {
   it("counts every section a macro cites as read (sections 4 and 8)", async () => {
     const d = deps([
       fakeMessage([toolUse("get_macro", { id: "request_bc_log" }), toolUse("get_macro", { id: "fsn_2026_03" })], "tool_use"),
-      fakeMessage([toolUse("propose_note", { body: "Asked for the log and curve.", sources: ["BC-OM §4", "BC-OM §8", "FSN-2026-03 §1", "FSN-2026-03 §4"] })], "tool_use"),
+      fakeMessage([toolUse("propose_note", { body: "Asked for the log and curve.", sources: ["XC-OM §4", "XC-OM §8", "FSN-2026-03 §1", "FSN-2026-03 §4"] })], "tool_use"),
       fakeMessage([text("done")], "end_turn"),
     ]);
     const run = await runAssist(AST_DOWN_TICKET, "x", d);
-    expect(run.result.proposals[0]).toMatchObject({ kind: "note", sources: ["BC-OM §4", "BC-OM §8", "FSN-2026-03 §1", "FSN-2026-03 §4"] });
+    expect(run.result.proposals[0]).toMatchObject({ kind: "note", sources: ["XC-OM §4", "XC-OM §8", "FSN-2026-03 §1", "FSN-2026-03 §4"] });
   });
 
   it("picks up a read section the final message names in words", async () => {
     const d = deps([
-      fakeMessage([toolUse("read_section", { key: "ASTP2-OM §6" })], "tool_use"),
-      fakeMessage([text("The steps are in the Operator Manual ASTP2-OM, section 6.")], "end_turn"),
+      fakeMessage([toolUse("read_section", { key: "AMRC2-OM §6" })], "tool_use"),
+      fakeMessage([text("The steps are in the Operator Manual AMRC2-OM, section 6.")], "end_turn"),
     ]);
     const run = await runAssist(AST_DOWN_TICKET, "what to do after power loss?", d);
-    expect(run.result.sources.map((s) => s.key)).toEqual(["ASTP2-OM §6"]);
+    expect(run.result.sources.map((s) => s.key)).toEqual(["AMRC2-OM §6"]);
   });
 
   it("fills macros from the ticket and counts their citations as read", async () => {
     const d = deps([
       fakeMessage([toolUse("get_macro", { id: "power_loss_recovery" })], "tool_use"),
-      fakeMessage([toolUse("propose_reply", { body: "Hi Ana", sources: ["ASTP2-OM §6"] })], "tool_use"),
+      fakeMessage([toolUse("propose_reply", { body: "Hi Ana", sources: ["AMRC2-OM §6"] })], "tool_use"),
       fakeMessage([text("done")], "end_turn"),
     ]);
     const run = await runAssist(AST_DOWN_TICKET, "send the power loss macro", d);
     const macroResult = resultOf(d.createMessage.calls[1]!.messages);
     expect(macroResult).toContain("Hi Ana,");
     expect(macroResult).toContain("Jo Agent");
-    expect(run.result.proposals[0]).toMatchObject({ kind: "reply", sources: ["ASTP2-OM §6"] });
+    expect(run.result.proposals[0]).toMatchObject({ kind: "reply", sources: ["AMRC2-OM §6"] });
   });
 
   it("only lists macros for the ticket's product line", async () => {

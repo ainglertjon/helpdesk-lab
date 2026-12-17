@@ -23,12 +23,12 @@ const CONTACTS = [
 ] as const;
 
 const ASSETS = [
-  { key: "rb-bc", account: "riverbend", productLine: "blood_culture", model: "BC-480", serialNumber: "BC480-100231", udiDi: "99999900000011", location: "Core lab, bay 2", status: "in_service", installedDaysAgo: 700, warrantyDays: 30 },
-  { key: "rb-ast", account: "riverbend", productLine: "id_ast", model: "AST-Prime 2", serialNumber: "ASTP2-004417", udiDi: "99999900000028", location: "Microbiology, bench 4", status: "down", installedDaysAgo: 400, warrantyDays: 330 },
+  { key: "rb-bc", account: "riverbend", productLine: "blood_culture", model: "XC-480", serialNumber: "XC480-100231", udiDi: "99999900000011", location: "Core lab, bay 2", status: "in_service", installedDaysAgo: 700, warrantyDays: 30 },
+  { key: "rb-ast", account: "riverbend", productLine: "id_ast", model: "AMRcraft 2", serialNumber: "AMRC2-004417", udiDi: "99999900000028", location: "Microbiology, bench 4", status: "down", installedDaysAgo: 400, warrantyDays: 330 },
   { key: "rb-ms", account: "riverbend", productLine: "maldi_tof", model: "MS-ID 3", serialNumber: "MSID3-000982", udiDi: "99999900000035", location: "Microbiology, ID room", status: "in_service", installedDaysAgo: 900, warrantyDays: -170 },
-  { key: "ng-ast", account: "northgate", productLine: "id_ast", model: "AST-Prime 2", serialNumber: "ASTP2-005102", udiDi: "99999900000028", location: "Line 1", status: "degraded", installedDaysAgo: 200, warrantyDays: 530 },
+  { key: "ng-ast", account: "northgate", productLine: "id_ast", model: "AMRcraft 2", serialNumber: "AMRC2-005102", udiDi: "99999900000028", location: "Line 1", status: "degraded", installedDaysAgo: 200, warrantyDays: 530 },
   { key: "ng-sp", account: "northgate", productLine: "specimen_processor", model: "SP-200", serialNumber: "SP200-020045", udiDi: "99999900000042", location: "Accessioning", status: "in_service", installedDaysAgo: 60, warrantyDays: 670 },
-  { key: "cc-bc", account: "cedar", productLine: "blood_culture", model: "BC-240", serialNumber: "BC240-007716", udiDi: "99999900000059", location: "Main lab", status: "in_service", installedDaysAgo: 1500, warrantyDays: -770 },
+  { key: "cc-bc", account: "cedar", productLine: "blood_culture", model: "XC-240", serialNumber: "XC240-007716", udiDi: "99999900000059", location: "Main lab", status: "in_service", installedDaysAgo: 1500, warrantyDays: -770 },
   { key: "ls-inc", account: "lakeside", productLine: "incubator", model: "IncuView 8", serialNumber: "IV8-001203", udiDi: "99999900000066", location: "Lab room 1", status: "in_service", installedDaysAgo: 120, warrantyDays: 610 },
 ] as const;
 

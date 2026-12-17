@@ -21,12 +21,12 @@ export interface KnowledgeDoc {
   sections: KnowledgeSection[];
 }
 
-/** How sources are cited everywhere: "ASTP2-OM §7.2". */
+/** How sources are cited everywhere: "AMRC2-OM §7.2". */
 export const citeKey = (s: Pick<KnowledgeSection, "docId" | "number">) => `${s.docId} §${s.number}`;
 
-/** Parse "ASTP2-OM §7.2" (also "ASTP2-OM 7.2" or "ASTP2-OM section 7.2") into its parts. */
+/** Parse "AMRC2-OM §7.2" (also "AMRC2-OM 7.2" or "AMRC2-OM section 7.2") into its parts. */
 export function parseCiteKey(key: string): { docId: string; number: string } | null {
-  // A separator is required between the id and the number, so "FSN-2026-031" or "ASTP2-OM7.2" are not cite keys.
+  // A separator is required between the id and the number, so "FSN-2026-031" or "AMRC2-OM7.2" are not cite keys.
   const m = /^\s*([A-Z0-9][A-Z0-9-]*[A-Z0-9])(?:\s*§\s*|\s*,?\s*(?:section|sec\.?)\s*|\s+)(\d+(?:\.\d+)*)\s*$/i.exec(key);
   return m ? { docId: m[1]!.toUpperCase(), number: m[2]! } : null;
 }

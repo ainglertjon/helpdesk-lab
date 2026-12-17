@@ -1,18 +1,18 @@
 ---
-id: ASTP2-IFU
-title: AST-Prime 2 Instructions for Use
+id: AMRC2-IFU
+title: AMRcraft 2 Instructions for Use
 revision: C
 effective: 2026-04-01
 products: [id_ast]
-models: [AST-Prime 2]
+models: [AMRcraft 2]
 audience: customer
 ---
 
-FICTIONAL DOCUMENT for Helpdesk Lab. Tarnwell Diagnostics and the AST-Prime 2 do not exist.
+FICTIONAL DOCUMENT for Helpdesk Lab. Xerolab Diagnostics and the AMRcraft 2 do not exist.
 
 ## 1 Intended use
 
-The AST-Prime 2 is an automated in vitro diagnostic system that determines the minimum inhibitory concentration (MIC) of antimicrobial agents for pure bacterial isolates grown on solid media. It is used with Tarnwell AST-Prime panels by trained laboratory personnel. Results are an aid to clinicians selecting antimicrobial therapy and must be interpreted together with other clinical and laboratory findings. For prescription use only.
+The AMRcraft 2 is an automated in vitro diagnostic system that determines the minimum inhibitory concentration (MIC) of antimicrobial agents for pure bacterial isolates grown on solid media. It is used with Xerolab AMRcraft panels by trained laboratory personnel. Results are an aid to clinicians selecting antimicrobial therapy and must be interpreted together with other clinical and laboratory findings. For prescription use only.
 
 ## 2 Principle
 
@@ -37,7 +37,7 @@ Run QC daily on each day patient testing is performed. A laboratory may move to 
 
 ### 4.3 QC out of range
 
-If a QC result is out of range, do not report patient results for the affected antimicrobial agent obtained since the last acceptable QC until the cause is investigated. Repeat the QC with a fresh subculture. If the repeat is in range and the cause is identified as a one-off error, resume testing. If it remains out of range, contact Tarnwell Technical Support.
+If a QC result is out of range, do not report patient results for the affected antimicrobial agent obtained since the last acceptable QC until the cause is investigated. Repeat the QC with a fresh subculture. If the repeat is in range and the cause is identified as a one-off error, resume testing. If it remains out of range, contact Xerolab Technical Support.
 
 ## 5 Interpretation and reporting
 
@@ -54,13 +54,13 @@ Interpretive categories (S, I or SDD, R) are assigned from the breakpoint table 
 
 - Handle all specimens and panels as potentially infectious. Dispose of used panels as biohazardous waste.
 - Do not open the incubation compartment while a panel is reading except as directed by the software.
-- Only Tarnwell-trained service engineers may remove the rear or side covers.
+- Only Xerolab-trained service engineers may remove the rear or side covers.
 - After an interruption of incubation longer than 30 minutes (for example a power loss), results for the affected panels are invalid. See the Operator Manual, section 6.
 
 ## 8 Performance characteristics (summary)
 
-In a multi-site study against broth microdilution reference testing, overall essential agreement (within ±1 doubling dilution) was 96.8% and categorical agreement was 95.1%. Very major error rate was 1.2% and major error rate 0.9%. Performance by drug and organism group is listed in the Performance Supplement ASTP2-PS.
+In a multi-site study against broth microdilution reference testing, overall essential agreement (within ±1 doubling dilution) was 96.8% and categorical agreement was 95.1%. Very major error rate was 1.2% and major error rate 0.9%. Performance by drug and organism group is listed in the Performance Supplement AMRC2-PS.
 
 ## 9 Symbols and contact
 
-Manufacturer: Tarnwell Diagnostics (fictional). Technical support: +1 555 0100, support@tarnwell.example.
+Manufacturer: Xerolab Diagnostics (fictional). Technical support: +1 555 0100, support@xerolab.example.
