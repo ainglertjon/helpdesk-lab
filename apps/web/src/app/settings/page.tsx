@@ -1,6 +1,6 @@
-import { getComplaintSettings, getSla } from "@/lib/api";
+import { getComplaintSettings, getMacros, getSla } from "@/lib/api";
 import { JsonEditor } from "@/components/json-editor";
-import { loadSampleDataAction, saveComplaintSettingsAction } from "@/app/actions";
+import { loadSampleDataAction, saveComplaintSettingsAction, saveMacrosAction } from "@/app/actions";
 import { ActionForm, Submit } from "@/components/action-form";
 import { fmtMinutes } from "@/components/clock";
 import { GearIcon } from "@/components/icons";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default async function SettingsPage() {
-  const [sla, complaint] = await Promise.all([getSla(), getComplaintSettings()]);
+  const [sla, complaint, macros] = await Promise.all([getSla(), getComplaintSettings(), getMacros()]);
   const c = sla.calendar;
   return (
     <>
@@ -91,6 +91,13 @@ export default async function SettingsPage() {
         hint="Screening questions, which answer combinations suggest a decision (complaintWhen / notComplaintWhen list question ids that must all be “yes”), hard triggers (manual, from patient impact, or a repeat on the same instrument), and the minimum justification length for overriding the suggestion."
         initial={JSON.stringify(complaint, null, 2)}
         action={saveComplaintSettingsAction}
+      />
+
+      <JsonEditor
+        title={`Edit Standard Responses (${macros.macros.length})`}
+        hint="Macros the assistant can pull up and adapt. productLines limits a macro to some instruments (empty = all). Placeholders: {{contact.firstName}}, {{contact.name}}, {{account.name}}, {{asset.model}}, {{asset.serialNumber}}, {{ticket.number}}, {{ticket.subject}}, {{agent.name}}. Keep product facts in line with the documents under Knowledge."
+        initial={JSON.stringify(macros, null, 2)}
+        action={saveMacrosAction}
       />
 
       <section className="card">

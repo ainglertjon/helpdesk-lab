@@ -2,8 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { zonedInstant } from "@helpdesk-lab/shared";
-import { apiFetch, ApiError, getSla } from "@/lib/api";
+import { proposalSchema, zonedInstant } from "@helpdesk-lab/shared";
+import { apiFetch, ApiError, getSla, type AssistResult, type CallInsight, type CallLine, type Proposal } from "@/lib/api";
 import { SESSION_COOKIE, SESSION_MAX_AGE, currentToken, safeNext, sameString, tokenFor } from "@/lib/session";
 
 export interface FormState { message: string; ok?: boolean }
@@ -228,4 +228,93 @@ export async function saveComplaintSettingsAction(_prev: FormState, form: FormDa
 
 export async function saveReferencesAction(_prev: FormState, form: FormData): Promise<FormState> {
   return saveJson("/settings/references", form, "Saved. Field popups now use this library.");
+}
+
+export async function saveMacrosAction(_prev: FormState, form: FormData): Promise<FormState> {
+  return saveJson("/settings/macros", form, "Saved. The assistant now uses these standard responses.");
+}
+
+// ─── Assistant ────────────────────────────────────────────────────────────────
+// The assistant only proposes. Applying a proposal goes through the same ticket and work order
+// endpoints as the forms, with an `assist` mark so the event history shows what the assistant drafted.
+
+export type AssistOutcome = { ok: true; result: AssistResult } | { ok: false; message: string };
+
+export async function assistCommandAction(ticketId: string, instruction: string): Promise<AssistOutcome> {
+  try {
+    return { ok: true, result: await apiFetch<AssistResult>("/assist/command", { method: "POST", body: JSON.stringify({ ticketId, instruction }) }) };
+  } catch (e) {
+    return { ok: false, message: e instanceof ApiError ? e.message : "Couldn't reach the API." };
+  }
+}
+
+export async function applyProposalAction(ticketId: string, proposal: Proposal, mark: { instruction: string; edited: boolean }): Promise<FormState> {
+  try {
+    // Server actions take any JSON from the browser: validate the proposal before building API calls from it.
+    const parsed = proposalSchema.safeParse(proposal);
+    if (!parsed.success) return { ok: false, message: `That proposal isn't valid: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}` };
+    const p = parsed.data;
+    const sources = "sources" in p ? p.sources : [];
+    const assist = { instruction: mark.instruction, edited: mark.edited, sources };
+    if (p.kind === "work_order") {
+      await apiFetch("/work-orders", {
+        method: "POST",
+        body: JSON.stringify({ summary: p.summary, type: p.type, priority: p.priority, ticketId, assist }),
+      });
+    } else {
+      const payload = "body" in p ? { kind: p.kind, body: p.body, assist } : { kind: p.kind, to: p.to, assist };
+      await apiFetch(`/tickets/${ticketId}/actions`, { method: "POST", body: JSON.stringify(payload) });
+    }
+  } catch (e) {
+    return { ok: false, message: e instanceof ApiError ? e.message : "Couldn't reach the API." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Applied." };
+}
+
+export type CallOutcome = { ok: true; insight: CallInsight } | { ok: false; message: string };
+
+export async function analyzeCallAction(lines: CallLine[]): Promise<CallOutcome> {
+  try {
+    return { ok: true, insight: await apiFetch<CallInsight>("/assist/call", { method: "POST", body: JSON.stringify({ lines }) }) };
+  } catch (e) {
+    return { ok: false, message: e instanceof ApiError ? e.message : "Couldn't reach the API." };
+  }
+}
+
+/** Create a ticket from a call: linked records from the insight, awareness = when the call started, transcript as a note. */
+export async function createTicketFromCallAction(input: {
+  subject: string; requester: string; type: string; priority: string; startedAt: string;
+  accountId: string | null; contactId: string | null; assetId: string | null; note: string;
+  /** Set on a retry after the ticket was created but the note failed: only the note is saved again. */
+  ticketId?: string;
+}): Promise<FormState & { ticketId?: string }> {
+  let id: string;
+  if (input.ticketId) {
+    id = input.ticketId;
+  } else {
+    try {
+      ({ id } = await apiFetch<{ id: string }>("/tickets", {
+        method: "POST",
+        body: JSON.stringify({
+          subject: input.subject, requester: input.requester, type: input.type, priority: input.priority, awareAt: input.startedAt,
+          accountId: input.accountId ?? "", contactId: input.contactId ?? "", assetId: input.assetId ?? "",
+        }),
+      }));
+    } catch (e) {
+      return { ok: false, message: e instanceof ApiError ? e.message : "Couldn't reach the API." };
+    }
+  }
+  try {
+    await apiFetch(`/tickets/${id}/actions`, {
+      method: "POST",
+      body: JSON.stringify({ kind: "note", body: input.note, assist: { instruction: "Call assistant: ticket created from a call", edited: false, sources: [] } }),
+    });
+  } catch (e) {
+    const msg = (e instanceof ApiError ? e.message : "Couldn't reach the API").replace(/\.$/, "");
+    revalidatePath("/", "layout");
+    return { ok: false, message: `Ticket created, but the transcript note wasn't saved: ${msg}. Click Create ticket again to retry saving the note.`, ticketId: id };
+  }
+  revalidatePath("/", "layout");
+  redirect(`/tickets/${id}`);
 }

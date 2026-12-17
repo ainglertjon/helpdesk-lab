@@ -114,3 +114,11 @@ export const getContacts = () => apiFetch<(ContactDto & { account: { id: string;
 export const getAssets = () => apiFetch<(AssetDto & { account: { id: string; name: string } })[]>("/assets");
 export const getAsset = (id: string) => apiFind<AssetDetailDto>(`/assets/${id}`);
 export const getDirectory = () => apiFetch<Directory>("/directory");
+
+// ─── Assistant and product documents ───────────────────────────────────────
+export type { AssistResult, CallInsight, CallLine, Proposal, SourceRef } from "@helpdesk-lab/shared";
+import type { KnowledgeDoc, MacroSettings } from "@helpdesk-lab/shared";
+export type KnowledgeSummary = Omit<KnowledgeDoc, "sections"> & { sections: { number: string; heading: string }[] };
+export const getKnowledgeList = () => apiFetch<KnowledgeSummary[]>("/knowledge");
+export const getKnowledgeDoc = (id: string) => apiFind<KnowledgeDoc>(`/knowledge/${encodeURIComponent(id)}`);
+export const getMacros = () => apiFetch<MacroSettings>("/settings/macros");
