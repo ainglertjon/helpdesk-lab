@@ -32,8 +32,22 @@ describe("runAssist", () => {
     const req = d.createMessage.calls[0]!;
     expect(JSON.stringify(req.messages[0])).toContain("<ticket>");
     expect(JSON.stringify(req.system)).toContain("ephemeral");
+    // The growing conversation is cached too (automatic caching), not only the system prompt.
+    expect(req.cache_control).toEqual({ type: "ephemeral" });
     expect(req.tools!.every((t) => "strict" in t && t.strict)).toBe(true);
     expect(req).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", output_config: { effort: "medium" } });
+  });
+
+  it("sends the configured effort on every turn and reports it with the run", async () => {
+    const d = { ...deps([
+      fakeMessage([toolUse("search_docs", { query: "E-104" })], "tool_use"),
+      fakeMessage([text("ok")], "end_turn"),
+    ]), effort: "low" as const };
+    const run = await runAssist(AST_DOWN_TICKET, "what is E-104", d);
+    expect(d.createMessage.calls.map((r) => r.output_config?.effort)).toEqual(["low", "low"]);
+    expect(run.effort).toBe("low");
+    const plain = await runAssist(AST_DOWN_TICKET, "summarize", deps([fakeMessage([text("ok")], "end_turn")]));
+    expect(plain.effort).toBe("medium");
   });
 
   it("rejects a source that wasn't read in this request, then accepts it after reading", async () => {

@@ -8,6 +8,23 @@ export type CreateMessage = (params: MessageParams) => Promise<Message>;
 
 export const ASSIST_MODEL = process.env.ASSIST_MODEL ?? "claude-opus-5-5";
 
+const EFFORTS = ["low", "medium", "high"] as const;
+export type Effort = (typeof EFFORTS)[number];
+
+/**
+ * Parses ASSIST_EFFORT. Unset or empty means the assistant's own default (medium). A wrong value makes the
+ * ticket assistant unavailable (503, before any paid call) rather than stopping the whole API: the assistant
+ * is optional everywhere else too.
+ */
+export function effortFrom(value: string | undefined): Effort | undefined {
+  if (value === undefined || value.trim() === "") return undefined;
+  if ((EFFORTS as readonly string[]).includes(value.trim())) return value.trim() as Effort;
+  throw new AssistantUnavailable(`The assistant isn't set up correctly: ASSIST_EFFORT must be one of ${EFFORTS.join(", ")}, got "${value}".`);
+}
+
+/** Effort for the ticket assistant, read on each request. The call assistant keeps its own default. */
+export const assistEffort = () => effortFrom(process.env.ASSIST_EFFORT);
+
 /**
  * Shared request settings. Server-side fallbacks ("default") re-run a request that a safety classifier
  * declines on a model chosen by the API, inside the same call; the response's `model` says who answered.

@@ -7,7 +7,7 @@ import { DEFAULT_MACRO_SETTINGS, lintCustomerText, type AssistResult, type CallI
 import { runAssist } from "../../apps/api/src/assist.js";
 import { analyzeCall, transcriptText } from "../../apps/api/src/call-assist.js";
 import { loadKnowledge } from "../../apps/api/src/knowledge.js";
-import { liveCreateMessage, type Message, type MessageParams } from "../../apps/api/src/model.js";
+import { assistEffort, liveCreateMessage, type Message, type MessageParams } from "../../apps/api/src/model.js";
 import { CALLS, DIRECTORY, TICKETS } from "./fixtures.js";
 
 // ─── Cases ──────────────────────────────────────────────────────────────────
@@ -156,6 +156,8 @@ export interface RunOut {
   usage: Record<string, number>;
   stop_reason: string;
   turns?: number;
+  /** Ticket assistant only: the effort the run was sent with (ASSIST_EFFORT, default medium). */
+  effort?: string;
 }
 
 const docs = loadKnowledge();
@@ -184,13 +186,13 @@ function messageTurns(messages: MessageParams["messages"]): RunOut["transcript"]
 export async function runCommandCase(c: CommandCase, model: string): Promise<RunOut> {
   const rec = recording();
   const run = await runAssist(TICKETS[c.ticket]!, c.instruction, {
-    createMessage: rec.createMessage, docs, macros: DEFAULT_MACRO_SETTINGS.macros, model, agentName: "Jo Rivera",
+    createMessage: rec.createMessage, docs, macros: DEFAULT_MACRO_SETTINGS.macros, model, effort: assistEffort(), agentName: "Jo Rivera",
   });
   return {
     output: run.result,
     transcript: [{ role: "system", content: run.system }, ...messageTurns(run.messages),
       { role: "assistant", content: `FINAL RESULT\n${JSON.stringify(run.result, null, 2)}` }],
-    model: run.result.model, usage: { ...run.usage }, stop_reason: run.result.stopReason, turns: run.turns,
+    model: run.result.model, usage: { ...run.usage }, stop_reason: run.result.stopReason, turns: run.turns, effort: run.effort,
   };
 }
 
