@@ -7,7 +7,7 @@ import { DEFAULT_MACRO_SETTINGS, lintCustomerText, type AssistResult, type CallI
 import { runAssist } from "../../apps/api/src/assist.js";
 import { analyzeCall, transcriptText } from "../../apps/api/src/call-assist.js";
 import { loadKnowledge } from "../../apps/api/src/knowledge.js";
-import { liveCreateMessage, type Message, type MessageParams } from "../../apps/api/src/model.js";
+import { ASSIST_EFFORT, liveCreateMessage, type Message, type MessageParams } from "../../apps/api/src/model.js";
 import { CALLS, DIRECTORY, TICKETS } from "./fixtures.js";
 
 // ─── Cases ──────────────────────────────────────────────────────────────────
@@ -184,7 +184,7 @@ function messageTurns(messages: MessageParams["messages"]): RunOut["transcript"]
 export async function runCommandCase(c: CommandCase, model: string): Promise<RunOut> {
   const rec = recording();
   const run = await runAssist(TICKETS[c.ticket]!, c.instruction, {
-    createMessage: rec.createMessage, docs, macros: DEFAULT_MACRO_SETTINGS.macros, model, agentName: "Jo Rivera",
+    createMessage: rec.createMessage, docs, macros: DEFAULT_MACRO_SETTINGS.macros, model, effort: ASSIST_EFFORT, agentName: "Jo Rivera",
   });
   return {
     output: run.result,

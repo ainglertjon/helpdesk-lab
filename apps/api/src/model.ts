@@ -8,6 +8,19 @@ export type CreateMessage = (params: MessageParams) => Promise<Message>;
 
 export const ASSIST_MODEL = process.env.ASSIST_MODEL ?? "claude-opus-5-5";
 
+const EFFORTS = ["low", "medium", "high"] as const;
+export type Effort = (typeof EFFORTS)[number];
+
+/** Parses ASSIST_EFFORT. Unset or empty means each assistant's own default; anything else unknown is a startup error. */
+export function effortFrom(value: string | undefined): Effort | undefined {
+  if (value === undefined || value.trim() === "") return undefined;
+  if ((EFFORTS as readonly string[]).includes(value.trim())) return value.trim() as Effort;
+  throw new Error(`ASSIST_EFFORT must be one of ${EFFORTS.join(", ")}, got "${value}"`);
+}
+
+/** Effort for the ticket assistant (default medium when unset). The call assistant keeps its own default. */
+export const ASSIST_EFFORT = effortFrom(process.env.ASSIST_EFFORT);
+
 /**
  * Shared request settings. Server-side fallbacks ("default") re-run a request that a safety classifier
  * declines on a model chosen by the API, inside the same call; the response's `model` says who answered.

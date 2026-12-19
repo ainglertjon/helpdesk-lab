@@ -21,7 +21,7 @@ import {
 import { runAssist, type AssistTicket } from "./assist.js";
 import { analyzeCall, CallAssistError } from "./call-assist.js";
 import { knowledge } from "./knowledge.js";
-import { ASSIST_MODEL, AssistantUnavailable, liveCreateMessage } from "./model.js";
+import { ASSIST_EFFORT, ASSIST_MODEL, AssistantUnavailable, liveCreateMessage } from "./model.js";
 import { createAccount, createAsset, createContact, directory, getAccount, getAsset, listAccounts, listAssets, listContacts, setAssetStatus } from "./crm.js";
 
 // The Express app. index.ts starts it; integration tests start it on a random port.
@@ -281,9 +281,9 @@ app.post("/assist/command", async (req, res) => {
   const t = await getTicket(ticketId);
   if (!t) { notFound(res, "Ticket"); return; }
   const run = await runAssist(toAssistTicket(t), instruction, {
-    createMessage: liveCreateMessage, docs: knowledge(), macros: (await getMacroSettings()).macros, model: ASSIST_MODEL, agentName: ASSIST_AGENT_NAME,
+    createMessage: liveCreateMessage, docs: knowledge(), macros: (await getMacroSettings()).macros, model: ASSIST_MODEL, effort: ASSIST_EFFORT, agentName: ASSIST_AGENT_NAME,
   });
-  console.log(`assist/command ticket ${t.number} by ${actorOf(req)}: ${run.turns} turns, ${run.result.proposals.length} proposals, model ${run.result.model}, usage ${JSON.stringify(run.usage)}`);
+  console.log(`assist/command ticket ${t.number} by ${actorOf(req)}: ${run.turns} turns, ${run.result.proposals.length} proposals, model ${run.result.model}, effort ${ASSIST_EFFORT ?? "medium"}, usage ${JSON.stringify(run.usage)}`);
   res.json(run.result);
 });
 
