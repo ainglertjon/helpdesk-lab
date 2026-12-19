@@ -43,5 +43,6 @@
     "evals/assistant/cases/command.json",
     "apps/api/src/assist.ts",
     "apps/api/src/model.ts"
-  ]
+  ],
+  "harness_sha": "3398ee444447b8e86f6051dd14f75973787db29e98b7a57dc08156b8ee860ee0"
 }
