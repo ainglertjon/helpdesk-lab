@@ -28,7 +28,7 @@ The cost is computation on read. The benefit is that policy and history stay sep
 
 **Assistant, by voice or typing**: on a ticket, tell it what to do ("send the power loss macro and set it to pending customer"). Claude searches the product documents and standard responses, then proposes replies, notes, workarounds, status or priority changes and work orders, with the document sections it used. You review, edit and apply; history records that the assistant drafted it. It never makes complaint or reportability decisions. The **call assistant** listens to a call transcript (microphone or a demo call read aloud) and suggests the next questions, the manual sections to open, the matching lab, contact and instrument, and whether the call may be a complaint, then creates the ticket on your click. Voice uses the browser's speech recognition (Chrome or Edge).
 
-**Product documents** (`knowledge/`): a fictional instructions for use, operator manual, field safety notice, blood culture manual and support handbook that the assistant grounds its answers in. How it's tested: [docs/assistant-testing.md](docs/assistant-testing.md).
+**Product documents** (`knowledge/`): a fictional instructions for use, operator manual, field safety notice, blood culture manual and support handbook that the assistant grounds its answers in. How it's tested: [docs/assistant-testing.md](docs/assistant-testing.md). What a real medical device company would still need (speech data, call consent, validation): [docs/production-readiness.md](docs/production-readiness.md).
 
 **Reports**: SLA attainment by milestone, volume, response and resolution times, complaint and reporting KPIs, field service KPIs (on-site SLA, first-time fix, utilization), instruments and accounts.
 
