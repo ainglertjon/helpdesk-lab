@@ -1,10 +1,11 @@
 "use client";
 // Ticket assistant panel: type or dictate an instruction, review what the assistant proposes, apply or dismiss.
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
-import { lintCustomerText, type AssistResult, type Proposal } from "@helpdesk-lab/shared";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { AUTO_SEND_SECONDS, endsPushToTalk, isPushToTalk, lintCustomerText, type AssistResult, type Proposal } from "@helpdesk-lab/shared";
 import { applyProposalAction, assistCommandAction } from "@/app/actions";
 import { MicButton, speak, stopSpeaking, useDictation } from "@/components/dictation";
+import { useVoiceMode } from "@/components/voice-mode";
 
 const EXAMPLES = [
   "Send the power loss macro and set the ticket to pending customer",
@@ -29,16 +30,79 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
   const [result, setResult] = useState<AssistResult | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [error, setError] = useState("");
-  const [readAloud, setReadAloud] = useState(false);
+  const voice = useVoiceMode();
+  // In voice mode answers are read aloud unless the agent unticks it.
+  const [readAloud, setReadAloud] = useState(true);
+  // Seconds left before a dictated instruction is sent; null when no send is pending.
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
-  const dictation = useDictation({ onFinal: (t) => setInstruction((cur) => (cur ? `${cur} ${t}` : t)) });
+  // True while the instruction holds dictated text the agent hasn't edited: only that is sent automatically.
+  const dictated = useRef(false);
+  const dictation = useDictation({
+    onFinal: (t) => { dictated.current = true; setInstruction((cur) => (cur ? `${cur} ${t}` : t)); },
+  });
   // Stop reading aloud when the panel goes away (navigating to another ticket).
   useEffect(() => () => stopSpeaking(), []);
+
+  // Voice switched off: stop listening and speaking, and drop any pending automatic send.
+  useEffect(() => {
+    if (voice) return;
+    dictation.stop();
+    stopSpeaking();
+    setCountdown(null);
+    dictated.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice]);
+
+  // When dictation ends with dictated text, count down and send, so a spoken instruction needs no click.
+  const wasListening = useRef(false);
+  useEffect(() => {
+    const ended = wasListening.current && !dictation.listening;
+    wasListening.current = dictation.listening;
+    if (ended && voice && dictated.current && instruction.trim()) setCountdown(AUTO_SEND_SECONDS);
+    if (dictation.listening) setCountdown(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dictation.listening]);
+
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown <= 0) { setCountdown(null); ask(); return; }
+    const t = setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countdown]);
+
+  // Push-to-talk: hold Alt+V to speak, release to stop. Only while voice mode is on and the browser can listen.
+  const holding = useRef(false);
+  useEffect(() => {
+    if (!voice || !dictation.supported) return;
+    const down = (e: KeyboardEvent) => {
+      if (!isPushToTalk(e)) return;
+      e.preventDefault();
+      if (e.repeat || holding.current) return;
+      holding.current = true;
+      if (!dictation.listening) dictation.start();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (!holding.current || !endsPushToTalk(e)) return;
+      e.preventDefault(); // keeps a released Alt from opening the browser menu
+      holding.current = false;
+      dictation.stop();
+    };
+    // Switching windows while holding never delivers the keyup.
+    const blur = () => { if (holding.current) { holding.current = false; dictation.stop(); } };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
+  }, [voice, dictation.supported, dictation.listening, dictation.start, dictation.stop]);
 
   function ask(text = instruction) {
     const value = text.trim();
     // One request at a time: a second one would replace the proposals while an apply is in flight.
     if (!value || pending) return;
+    setCountdown(null);
+    dictated.current = false;
     dictation.stop();
     stopSpeaking();
     setError("");
@@ -49,7 +113,7 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
       setResult(out.result);
       setItems(out.result.proposals.map((p) => ({ proposal: p, status: "open", text: "body" in p ? p.body : "", message: "" })));
       setInstruction("");
-      if (readAloud) void speak(out.result.message);
+      if (voice && readAloud) void speak(out.result.message);
     });
   }
 
@@ -71,10 +135,29 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
     <section className="card assistant" aria-label="Assistant">
       <div className="card-head">
         <h2>Assistant</h2>
-        <label className="small muted" style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <input type="checkbox" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} /> Read answers aloud
-        </label>
+        {voice ? (
+          <label className="small muted" style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <input type="checkbox" checked={readAloud} onChange={(e) => { setReadAloud(e.target.checked); if (!e.target.checked) stopSpeaking(); }} /> Read answers aloud
+          </label>
+        ) : null}
       </div>
+      {voice ? (
+        <div className="card-body voice-bar">
+          {dictation.supported ? <MicButton
+            large
+            listening={dictation.listening}
+            supported={dictation.supported}
+            onStart={dictation.start}
+            onStop={dictation.stop}
+            label="Speak"
+          /> : null}
+          <span className="small muted">
+            {dictation.supported
+              ? <>Click or hold <kbd>Alt</kbd>+<kbd>V</kbd> and say what to do. It's sent {AUTO_SEND_SECONDS} seconds after you stop, unless you cancel or edit it.</>
+              : "Use Chrome or Edge to speak instructions. Answers are still read aloud."}
+          </span>
+        </div>
+      ) : null}
       <form className="card-body" onSubmit={(e) => { e.preventDefault(); ask(); }}>
         <label className="sr-only" htmlFor="assist-input">Instruction</label>
         <textarea
@@ -82,12 +165,17 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
           rows={2}
           value={dictation.listening && dictation.interim ? `${instruction} ${dictation.interim}`.trim() : instruction}
           readOnly={dictation.listening}
-          onChange={(e) => setInstruction(e.target.value)}
+          onChange={(e) => { setInstruction(e.target.value); dictated.current = false; setCountdown(null); }}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ask(); } }}
           placeholder={`Tell the assistant what to do, e.g. "${EXAMPLES[0]}"`}
         />
         <div className="btn-group" style={{ alignItems: "center", justifyContent: "space-between" }}>
-          <MicButton listening={dictation.listening} supported={dictation.supported} onStart={dictation.start} onStop={dictation.stop} />
+          {countdown !== null ? (
+            <span className="small" role="status">
+              Sending in {countdown}…{" "}
+              <button type="button" className="link" onClick={() => { setCountdown(null); dictated.current = false; }}>Cancel</button>
+            </span>
+          ) : <span />}
           <div className="btn-group" style={{ alignItems: "center" }}>
             <span className="small muted">Ctrl+Enter</span>
             <button className="brand" disabled={pending || !instruction.trim()}>{pending ? "Working…" : "Ask"}</button>

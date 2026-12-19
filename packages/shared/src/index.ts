@@ -8,4 +8,5 @@ export * from "./complaint.js";
 export * from "./settings-schema.js";
 export * from "./knowledge.js";
 export * from "./macros.js";
+export * from "./voice.js";
 export * from "./assist.js";

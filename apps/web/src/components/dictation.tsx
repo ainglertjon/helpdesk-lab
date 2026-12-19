@@ -103,12 +103,12 @@ export function speak(text: string, opts: { voiceIndex?: number; rate?: number }
 
 export const stopSpeaking = () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); };
 
-export function MicButton({ listening, supported, onStart, onStop, label = "Dictate" }: {
-  listening: boolean; supported: boolean; onStart: () => void; onStop: () => void; label?: string;
+export function MicButton({ listening, supported, onStart, onStop, label = "Dictate", large = false }: {
+  listening: boolean; supported: boolean; onStart: () => void; onStop: () => void; label?: string; large?: boolean;
 }) {
   if (!supported) return <span className="small muted" title="Use Chrome or Edge for voice input">Voice input isn't available in this browser</span>;
   return (
-    <button type="button" className={listening ? "mic on" : "mic"} onClick={listening ? onStop : onStart} aria-pressed={listening}>
+    <button type="button" className={`mic${large ? " mic-lg" : ""}${listening ? " on" : ""}`} onClick={listening ? onStop : onStart} aria-pressed={listening}>
       <span className="mic-dot" aria-hidden="true" />{listening ? "Stop listening" : label}
     </button>
   );

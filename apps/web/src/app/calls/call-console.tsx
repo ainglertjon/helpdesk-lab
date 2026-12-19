@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { CallInsight, CallLine } from "@helpdesk-lab/shared";
 import { analyzeCallAction, createTicketFromCallAction } from "@/app/actions";
+import { silentLineDelayMs } from "@helpdesk-lab/shared";
 import { MicButton, speak, stopSpeaking, useDictation } from "@/components/dictation";
+import { useVoiceMode } from "@/components/voice-mode";
 import { SAMPLE_CALLS } from "./samples";
 
 const docLink = (key: string) => {
@@ -16,6 +18,10 @@ const docLink = (key: string) => {
 const label = (s: string) => s.replaceAll("_", " ");
 
 export function CallConsole() {
+  const voice = useVoiceMode();
+  // Read inside the demo loop, so switching voice mid-call takes effect from the next line.
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
   const [lines, setLines] = useState<CallLine[]>([]);
   const [startedAt, setStartedAt] = useState<string | null>(null);
   const [speaker, setSpeaker] = useState<CallLine["speaker"]>("caller");
@@ -41,6 +47,14 @@ export function CallConsole() {
     setLines((cur) => [...cur, line]);
   };
   const dictation = useDictation({ continuous: true, onFinal: (t) => add({ speaker, text: t }) });
+
+  // Voice switched off: stop the microphone and any speech; a demo call carries on as text.
+  useEffect(() => {
+    if (voice) return;
+    dictation.stop();
+    stopSpeaking();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice]);
 
   // Re-analyze after each caller turn. One request at a time; if lines arrive meanwhile, run once more after.
   async function analyze() {
@@ -78,8 +92,12 @@ export function CallConsole() {
     for (const line of call.lines) {
       if (stopPlayback.current) break;
       add(line);
-      await speak(line.text, { voiceIndex: line.speaker === "caller" ? 1 : 0 });
-      await new Promise((r) => setTimeout(r, 250));
+      if (voiceRef.current) {
+        await speak(line.text, { voiceIndex: line.speaker === "caller" ? 1 : 0 });
+        await new Promise((r) => setTimeout(r, 250));
+      } else {
+        await new Promise((r) => setTimeout(r, silentLineDelayMs(line.text)));
+      }
     }
     setPlaying(false);
   }
@@ -104,13 +122,16 @@ export function CallConsole() {
                 <option value="caller">Caller</option><option value="agent">Agent (me)</option>
               </select>
             </label>
-            <MicButton listening={dictation.listening} supported={dictation.supported} onStart={dictation.start} onStop={dictation.stop} label="Listen" />
+            {voice ? <MicButton large listening={dictation.listening} supported={dictation.supported} onStart={dictation.start} onStop={dictation.stop} label="Listen" /> : null}
             <button type="button" onClick={reset} disabled={!lines.length && !playing}>Clear</button>
           </div>
           {dictation.error ? <p className="small msg-bad" role="alert" style={{ margin: 0 }}>{dictation.error}</p> : null}
           <p className="small muted" style={{ margin: 0 }}>
-            The microphone hears one side, so switch the speaker as the call goes, or play a demo call.
-            Speech is recognized by the browser; this page stores nothing until you create a ticket.
+            {voice
+              ? <>The microphone hears one side, so switch the speaker as the call goes, or play a demo call.
+                Speech is recognized by your browser's provider (Google in Chrome, Microsoft in Edge); this page stores nothing until you create a ticket.</>
+              : <>Voice is off: type what each side says, or play a demo call as text. Turn voice on in the top bar to listen to the call.
+                This page stores nothing until you create a ticket.</>}
           </p>
           <div className="btn-group">
             {SAMPLE_CALLS.map((c) => <button key={c.id} type="button" disabled={playing} onClick={() => void play(c.id)}>▶ {c.title}</button>)}
