@@ -47,6 +47,8 @@ export interface AssistRun {
   system: string;
   usage: UsageTotals;
   turns: number;
+  /** The effort every request in this run was sent with. */
+  effort: "low" | "medium" | "high";
 }
 
 export const SYSTEM_PROMPT = `You are the assistant built into Helpdesk Lab, the support desk of Xerolab Diagnostics (a fictional maker of clinical microbiology instruments). A support agent is working one ticket and gives you an instruction, often dictated by voice.
@@ -260,6 +262,7 @@ export async function runAssist(ticket: AssistTicket, instruction: string, deps:
   let last: Message | null = null;
   let turns = 0;
   const maxTurns = deps.maxTurns ?? 10;
+  const effort = deps.effort ?? "medium";
 
   while (turns < maxTurns) {
     turns++;
@@ -269,7 +272,7 @@ export async function runAssist(ticket: AssistTicket, instruction: string, deps:
         max_tokens: 16000,
         system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
         tools: TOOLS,
-        output_config: { effort: deps.effort ?? "medium" },
+        output_config: { effort },
         // Automatic caching: a breakpoint on the newest block, moved forward each turn, so every turn reads
         // the turns before it (including their thinking, which is sent back) from the cache instead of
         // paying full input price again. The explicit marker on the system prompt stays as the shared
@@ -312,5 +315,6 @@ export async function runAssist(ticket: AssistTicket, instruction: string, deps:
     system: SYSTEM_PROMPT,
     usage,
     turns,
+    effort,
   };
 }

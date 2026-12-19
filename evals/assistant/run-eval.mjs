@@ -178,7 +178,7 @@ function perfFrom(run) {
   const out = run.output ?? {};
   return SUITE === 'call'
     ? {}
-    : { tool_calls: (run.transcript ?? []).filter((t) => t.role === 'tool_call').length, turns: run.turns, proposals: out.proposals?.length ?? 0 };
+    : { tool_calls: (run.transcript ?? []).filter((t) => t.role === 'tool_call').length, turns: run.turns, proposals: out.proposals?.length ?? 0, effort: run.effort };
 }
 
 // --- harness (you usually won't need to touch below this line) --------------

@@ -38,6 +38,18 @@ describe("runAssist", () => {
     expect(req).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", output_config: { effort: "medium" } });
   });
 
+  it("sends the configured effort on every turn and reports it with the run", async () => {
+    const d = { ...deps([
+      fakeMessage([toolUse("search_docs", { query: "E-104" })], "tool_use"),
+      fakeMessage([text("ok")], "end_turn"),
+    ]), effort: "low" as const };
+    const run = await runAssist(AST_DOWN_TICKET, "what is E-104", d);
+    expect(d.createMessage.calls.map((r) => r.output_config?.effort)).toEqual(["low", "low"]);
+    expect(run.effort).toBe("low");
+    const plain = await runAssist(AST_DOWN_TICKET, "summarize", deps([fakeMessage([text("ok")], "end_turn")]));
+    expect(plain.effort).toBe("medium");
+  });
+
   it("rejects a source that wasn't read in this request, then accepts it after reading", async () => {
     const d = deps([
       fakeMessage([toolUse("propose_reply", { body: "Hi Ana", sources: ["AMRC2-OM §7.2"] })], "tool_use"),
