@@ -32,6 +32,8 @@ describe("runAssist", () => {
     const req = d.createMessage.calls[0]!;
     expect(JSON.stringify(req.messages[0])).toContain("<ticket>");
     expect(JSON.stringify(req.system)).toContain("ephemeral");
+    // The growing conversation is cached too (automatic caching), not only the system prompt.
+    expect(req.cache_control).toEqual({ type: "ephemeral" });
     expect(req.tools!.every((t) => "strict" in t && t.strict)).toBe(true);
     expect(req).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", output_config: { effort: "medium" } });
   });

@@ -270,6 +270,11 @@ export async function runAssist(ticket: AssistTicket, instruction: string, deps:
         system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
         tools: TOOLS,
         output_config: { effort: deps.effort ?? "medium" },
+        // Automatic caching: a breakpoint on the newest block, moved forward each turn, so every turn reads
+        // the turns before it (including their thinking, which is sent back) from the cache instead of
+        // paying full input price again. The explicit marker on the system prompt stays as the shared
+        // read point across tickets.
+        cache_control: { type: "ephemeral" },
         messages,
       });
     } catch (e) { explainModelError(e); }
