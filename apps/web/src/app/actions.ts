@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { proposalSchema, zonedInstant } from "@helpdesk-lab/shared";
+import { proposalSchema, VOICE_COOKIE, VOICE_COOKIE_MAX_AGE, zonedInstant } from "@helpdesk-lab/shared";
 import { apiFetch, ApiError, getSla, type AssistResult, type CallInsight, type CallLine, type Proposal } from "@/lib/api";
 import { SESSION_COOKIE, SESSION_MAX_AGE, currentToken, safeNext, sameString, tokenFor } from "@/lib/session";
 
@@ -44,6 +44,17 @@ export async function loginAction(_prev: { message: string }, form: FormData) {
 export async function logoutAction() {
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/login");
+}
+
+/** Remember the voice switch for this browser. Not a secret, but httpOnly anyway: only the server reads it. */
+export async function setVoiceModeAction(on: boolean) {
+  (await cookies()).set(VOICE_COOKIE, on === true ? "on" : "off", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: VOICE_COOKIE_MAX_AGE,
+  });
 }
 
 // ─── Tickets ──────────────────────────────────────────────────────────────────

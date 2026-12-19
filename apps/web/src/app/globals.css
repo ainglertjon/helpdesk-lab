@@ -327,6 +327,21 @@ details.add[open] summary { border-bottom: 1px solid var(--line); }
 .mic.on .mic-dot { background: var(--bad); animation: mic-pulse 1s ease-in-out infinite; }
 @keyframes mic-pulse { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .mic.on .mic-dot { animation: none; } }
+/* Voice mode */
+.mic.mic-lg { font-size: 1rem; font-weight: 600; padding: 10px 22px; border-radius: 999px; border-width: 2px; border-color: var(--brand); color: var(--brand); }
+.mic.mic-lg .mic-dot { width: 14px; height: 14px; background: var(--brand); }
+.mic.mic-lg.on { border-color: var(--bad); color: var(--bad); }
+.mic.mic-lg.on .mic-dot { background: var(--bad); }
+.voice-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--brand-soft); }
+.voice-switch { color: var(--fg); border-color: transparent; background: transparent; padding: 4px 8px; }
+.voice-switch .voice-track { width: 30px; height: 16px; border-radius: 999px; background: var(--line-strong); position: relative; transition: background 0.15s; }
+.voice-switch .voice-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); transition: left 0.15s; }
+.voice-switch.on { color: var(--brand); font-weight: 600; }
+.voice-switch.on .voice-track { background: var(--brand); }
+.voice-switch.on .voice-thumb { left: 16px; }
+.voice-switch:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .voice-switch .voice-track, .voice-switch .voice-thumb { transition: none; } }
+kbd { font: inherit; font-size: 0.75rem; padding: 0 4px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 3px; background: var(--surface); }
 .assist-result { border-top: 1px solid var(--line); padding-top: 12px; }
 .assist-message { margin: 0; }
 .assist-flag { background: var(--warn-bg); color: var(--fg); border-left: 3px solid var(--warn); border-radius: 4px; padding: 8px 12px; font-size: 0.875rem; display: grid; gap: 4px; }
