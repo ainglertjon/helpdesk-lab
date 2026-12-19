@@ -2,7 +2,7 @@
 // Ticket assistant panel: type or dictate an instruction, review what the assistant proposes, apply or dismiss.
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { AUTO_SEND_SECONDS, endsPushToTalk, isPushToTalk, lintCustomerText, type AssistResult, type Proposal } from "@helpdesk-lab/shared";
+import { AUTO_SEND_SECONDS, endsPushToTalk, isPushToTalk, lintCustomerText, restoreInstruction, type AssistResult, type Proposal } from "@helpdesk-lab/shared";
 import { applyProposalAction, assistCommandAction } from "@/app/actions";
 import { MicButton, speak, stopSpeaking, useDictation } from "@/components/dictation";
 import { useVoiceMode } from "@/components/voice-mode";
@@ -41,16 +41,30 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
   const dictation = useDictation({
     onFinal: (t) => { dictated.current = true; setInstruction((cur) => (cur ? `${cur} ${t}` : t)); },
   });
+  // Read after an await, so an answer that arrives after Voice off, "Read answers aloud" unticked or
+  // leaving the page is not spoken.
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+  const readAloudRef = useRef(readAloud);
+  readAloudRef.current = readAloud;
+  const mounted = useRef(true);
   // Stop reading aloud when the panel goes away (navigating to another ticket).
-  useEffect(() => () => stopSpeaking(), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; stopSpeaking(); };
+  }, []);
+
+  // Push-to-talk state (Alt+V held); see the effect below.
+  const holding = useRef(false);
 
   // Voice switched off: stop listening and speaking, and drop any pending automatic send.
   useEffect(() => {
     if (voice) return;
-    dictation.stop();
+    dictation.cancel(); // abort, so a phrase still being heard isn't added after voice is off
     stopSpeaking();
     setCountdown(null);
     dictated.current = false;
+    holding.current = false; // the keyup listener is gone, so a held Alt+V would never be released
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice]);
 
@@ -64,16 +78,26 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dictation.listening]);
 
+  // At 0 the send waits for a request (or apply) in flight, then goes out.
   useEffect(() => {
     if (countdown === null) return;
-    if (countdown <= 0) { setCountdown(null); ask(); return; }
+    if (countdown <= 0) { if (pending) return; setCountdown(null); ask(); return; }
     const t = setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [countdown]);
+  }, [countdown, pending]);
+
+  const cancelSend = () => { setCountdown(null); dictated.current = false; };
+  // Escape cancels an automatic send, wherever focus is.
+  const counting = countdown !== null;
+  useEffect(() => {
+    if (!counting) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setCountdown(null); dictated.current = false; } };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [counting]);
 
   // Push-to-talk: hold Alt+V to speak, release to stop. Only while voice mode is on and the browser can listen.
-  const holding = useRef(false);
   useEffect(() => {
     if (!voice || !dictation.supported) return;
     const down = (e: KeyboardEvent) => {
@@ -103,17 +127,24 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
     if (!value || pending) return;
     setCountdown(null);
     dictated.current = false;
-    dictation.stop();
+    dictation.cancel(); // abort: a late final would land in the emptied box and be sent on its own
     stopSpeaking();
     setError("");
+    // Emptied now, so anything said or typed during the request is kept as the next instruction.
+    setInstruction("");
     startTransition(async () => {
       const out = await assistCommandAction(ticketId, value);
-      if (!out.ok) { setError(out.message); return; }
+      if (!out.ok) {
+        setError(out.message);
+        setInstruction((cur) => restoreInstruction(value, cur));
+        dictated.current = false; // nothing is sent automatically after an error
+        setCountdown(null);
+        return;
+      }
       setAsked(value);
       setResult(out.result);
       setItems(out.result.proposals.map((p) => ({ proposal: p, status: "open", text: "body" in p ? p.body : "", message: "" })));
-      setInstruction("");
-      if (voice && readAloud) void speak(out.result.message);
+      if (mounted.current && voiceRef.current && readAloudRef.current) void speak(out.result.message);
     });
   }
 
@@ -153,7 +184,8 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
           /> : null}
           <span className="small muted">
             {dictation.supported
-              ? <>Click or hold <kbd>Alt</kbd>+<kbd>V</kbd> and say what to do. It's sent {AUTO_SEND_SECONDS} seconds after you stop, unless you cancel or edit it.</>
+              ? <>Click or hold <kbd>Alt</kbd> (<kbd>Option</kbd> on Mac)+<kbd>V</kbd> and say what to do. It's sent {AUTO_SEND_SECONDS} seconds after you stop, unless you cancel or edit it.
+                Speech is recognized by your browser's provider (Google in Chrome, Microsoft in Edge).</>
               : "Use Chrome or Edge to speak instructions. Answers are still read aloud."}
           </span>
         </div>
@@ -170,12 +202,13 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
           placeholder={`Tell the assistant what to do, e.g. "${EXAMPLES[0]}"`}
         />
         <div className="btn-group" style={{ alignItems: "center", justifyContent: "space-between" }}>
-          {countdown !== null ? (
-            <span className="small" role="status">
-              Sending in {countdown}…{" "}
-              <button type="button" className="link" onClick={() => { setCountdown(null); dictated.current = false; }}>Cancel</button>
+          {/* The live region stays mounted so its first text is announced; Cancel sits outside it. */}
+          <span className="small">
+            <span role="status">
+              {countdown === null ? "" : countdown > 0 ? `Sending in ${countdown}…` : pending ? "Sending when the current request finishes…" : "Sending…"}
             </span>
-          ) : <span />}
+            {countdown !== null ? <>{" "}<button type="button" className="link" onClick={cancelSend}>Cancel</button></> : null}
+          </span>
           <div className="btn-group" style={{ alignItems: "center" }}>
             <span className="small muted">Ctrl+Enter</span>
             <button className="brand" disabled={pending || !instruction.trim()}>{pending ? "Working…" : "Ask"}</button>

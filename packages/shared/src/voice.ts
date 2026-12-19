@@ -17,6 +17,14 @@ export function voiceOn(cookieValue: string | undefined | null): boolean {
 export const AUTO_SEND_SECONDS = 3;
 
 /**
+ * The instruction box is emptied when a request is sent, so anything said or typed meanwhile is new.
+ * If the request fails, the sent text comes back in front of that new text, so no work is lost.
+ */
+export function restoreInstruction(sent: string, current: string): string {
+  return current.trim() ? `${sent} ${current}` : sent;
+}
+
+/**
  * Push-to-talk is Alt+V, held. Matched on the physical key (`code`), because on a Mac Option+V types "√"
  * and `key` would never be "v". Ctrl, Meta and Shift combinations are left to the browser.
  */

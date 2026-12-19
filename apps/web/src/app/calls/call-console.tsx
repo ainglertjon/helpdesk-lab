@@ -51,7 +51,7 @@ export function CallConsole() {
   // Voice switched off: stop the microphone and any speech; a demo call carries on as text.
   useEffect(() => {
     if (voice) return;
-    dictation.stop();
+    dictation.cancel(); // abort, so a phrase still being heard doesn't add a line after voice is off
     stopSpeaking();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice]);

@@ -10,7 +10,7 @@ interface Recognition {
   onresult: ((e: RecognitionEvent) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
-  start(): void; stop(): void;
+  start(): void; stop(): void; abort(): void;
 }
 type RecognitionCtor = new () => Recognition;
 
@@ -82,9 +82,12 @@ export function useDictation({ onFinal, continuous = false }: { onFinal: (text: 
 
   const stop = useCallback(() => { wanted.current = false; rec.current?.stop(); }, []);
 
+  // cancel() drops the phrase still being heard: abort() delivers no further result, unlike stop().
+  const cancel = useCallback(() => { wanted.current = false; rec.current?.abort(); }, []);
+
   useEffect(() => () => { wanted.current = false; rec.current?.stop(); }, []);
 
-  return { supported, listening, interim, error, start, stop };
+  return { supported, listening, interim, error, start, stop, cancel };
 }
 
 /** Read text aloud with the browser's speech synthesis. Returns a promise that settles when done. */
