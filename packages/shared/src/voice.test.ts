@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endsPushToTalk, isPushToTalk, silentLineDelayMs, voiceOn } from "./voice.js";
+import { endsPushToTalk, isPushToTalk, restoreInstruction, silentLineDelayMs, voiceOn } from "./voice.js";
 
 const key = (code: string, mods: Partial<{ altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }> = {}) =>
   ({ code, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
@@ -35,6 +35,16 @@ describe("push-to-talk", () => {
     expect(endsPushToTalk({ code: "AltLeft", key: "Alt" })).toBe(true);
     expect(endsPushToTalk({ code: "AltRight", key: "Alt" })).toBe(true);
     expect(endsPushToTalk({ code: "KeyB", key: "b" })).toBe(false);
+  });
+});
+
+describe("restoreInstruction", () => {
+  it("puts the sent text back when nothing new was added", () => {
+    expect(restoreInstruction("set priority high", "")).toBe("set priority high");
+    expect(restoreInstruction("set priority high", "  ")).toBe("set priority high");
+  });
+  it("keeps what was said or typed during the request, after the sent text", () => {
+    expect(restoreInstruction("set priority high", "and add a note")).toBe("set priority high and add a note");
   });
 });
 
