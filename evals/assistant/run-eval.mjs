@@ -170,7 +170,7 @@ async function runCase(input, ctx) {
  * sidecar reads them so billed judge spend on failed attempts stays counted.
  */
 async function gradeCase(input, run, ref, ctx) {
-  return SUITE === 'call' ? H.gradeCall(input, run.output) : H.gradeCommand(input, run.output);
+  return SUITE === 'call' ? H.gradeCall(input, run.output) : H.gradeCommandCase(input, run.output);
 }
 
 /** Side-channel perf fields beyond the built-ins (latency_s etc.). */

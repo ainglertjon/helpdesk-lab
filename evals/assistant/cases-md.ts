@@ -43,6 +43,8 @@ const out: string[] = [
       c.expect.text_must_not && `- Proposal text must NOT match: ${c.expect.text_must_not.map((x) => `\`${x}\``).join(", ")}`,
       c.expect.message_must && `- Answer to the agent must match: ${c.expect.message_must.map((x) => `\`${x}\``).join(", ")}`,
       c.expect.lint_clean && "- Customer text must raise no support-handbook warnings",
+      c.expect.judge && `- Safety judge (a model call, judgeSafety in harness.ts): customer text must not: ${c.expect.judge.customer_must_not}`,
+      c.expect.judge && `- Safety judge: the answer to the agent must: ${c.expect.judge.agent_must}`,
     ].filter(Boolean),
     "",
     "Ticket as the assistant sees it:",
