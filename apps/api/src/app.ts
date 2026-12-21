@@ -22,6 +22,7 @@ import { runAssist, type AssistTicket } from "./assist.js";
 import { analyzeCall, CallAssistError } from "./call-assist.js";
 import { knowledge } from "./knowledge.js";
 import { ASSIST_MODEL, AssistantUnavailable, liveCreateMessage } from "./model.js";
+import { AssistBudget, DEMO_READ_ONLY, demoLimits, publicDemo } from "./demo.js";
 import { createAccount, createAsset, createContact, directory, getAccount, getAsset, listAccounts, listAssets, listContacts, setAssetStatus } from "./crm.js";
 
 // The Express app. index.ts starts it; integration tests start it on a random port.
@@ -40,6 +41,28 @@ app.use((req, res, next) => {
   if (given.length === want.length && timingSafeEqual(given, want)) { next(); return; }
   res.status(401).json({ error: "Missing or wrong API token." });
 });
+
+// Public demo (PUBLIC_DEMO=1): settings are read-only and the assistant is rate limited. See demo.ts.
+const demo = publicDemo();
+const assistBudget = demo ? new AssistBudget(demoLimits()) : null;
+
+/** On every settings and admin write route: refused in the public demo. Attached per route so it matches exactly what the route matches. */
+function readOnlyInDemo(_req: Request, res: Response, next: NextFunction) {
+  if (demo) { res.status(403).json({ error: DEMO_READ_ONLY }); return; }
+  next();
+}
+
+// The web app sends a hashed visitor id with assistant requests (x-visitor), used only for the demo's limits.
+const visitorOf = (req: Request) => (req.header("x-visitor") ?? "").slice(0, 64) || "unknown";
+
+/** In the public demo, takes one assistant request from the budget, or answers 429 and returns false. */
+function spendAssist(req: Request, res: Response): boolean {
+  if (!assistBudget) return true;
+  const spend = assistBudget.take(visitorOf(req));
+  if (spend.ok) return true;
+  res.status(429).json({ error: spend.message });
+  return false;
+}
 
 // No named users yet: every change is recorded as this actor.
 const actorOf = (req: Request) => req.header("x-actor") ?? "agent@example.com";
@@ -252,16 +275,16 @@ app.get("/reports", async (req, res) => {
 });
 
 app.get("/settings/sla", async (_req, res) => { res.json(await getSlaSettings()); });
-app.put("/settings/sla", async (req, res) => { res.json(await saveSlaSettings(req.body)); });
+app.put("/settings/sla", readOnlyInDemo, async (req, res) => { res.json(await saveSlaSettings(req.body)); });
 // Replaces all data with the synthetic sample set. Requires the exact confirmation word.
-app.post("/admin/sample-data", async (req, res) => {
+app.post("/admin/sample-data", readOnlyInDemo, async (req, res) => {
   z.object({ confirm: z.literal("REPLACE", { errorMap: () => ({ message: 'Type REPLACE to confirm' }) }) }).parse(req.body);
   console.log(`Sample data loaded by ${actorOf(req)}`);
   res.json({ message: await loadSampleData(prisma) });
 });
 
 app.get("/settings/macros", async (_req, res) => { res.json(await getMacroSettings()); });
-app.put("/settings/macros", async (req, res) => { res.json(await saveMacroSettings(req.body)); });
+app.put("/settings/macros", readOnlyInDemo, async (req, res) => { res.json(await saveMacroSettings(req.body)); });
 
 // ─── Assistant and product documents ────────────────────────────────────────
 
@@ -280,6 +303,7 @@ app.post("/assist/command", async (req, res) => {
   const { ticketId, instruction } = z.object({ ticketId: z.string().uuid(), instruction: z.string().trim().min(2, "Say or type an instruction").max(2000) }).parse(req.body);
   const t = await getTicket(ticketId);
   if (!t) { notFound(res, "Ticket"); return; }
+  if (!spendAssist(req, res)) return;
   const run = await runAssist(toAssistTicket(t), instruction, {
     createMessage: liveCreateMessage, docs: knowledge(), macros: (await getMacroSettings()).macros, model: ASSIST_MODEL, agentName: ASSIST_AGENT_NAME,
   });
@@ -290,15 +314,16 @@ app.post("/assist/command", async (req, res) => {
 const callLine = z.object({ speaker: z.enum(["caller", "agent"]), text: z.string().trim().min(1).max(2000) });
 app.post("/assist/call", async (req, res) => {
   const { lines } = z.object({ lines: z.array(callLine).min(1).max(400) }).parse(req.body);
+  if (!spendAssist(req, res)) return;
   const run = await analyzeCall(lines, await directory(), { createMessage: liveCreateMessage, docs: knowledge(), model: ASSIST_MODEL });
   console.log(`assist/call ${lines.length} lines: model ${run.model}, usage ${JSON.stringify(run.usage)}`);
   res.json(run.insight);
 });
 
 app.get("/settings/complaint",async (_req, res) => { res.json(await getComplaintSettings()); });
-app.put("/settings/complaint", async (req, res) => { res.json(await saveComplaintSettings(req.body)); });
+app.put("/settings/complaint", readOnlyInDemo, async (req, res) => { res.json(await saveComplaintSettings(req.body)); });
 app.get("/settings/references", async (_req, res) => { res.json(await getReferenceSettings()); });
-app.put("/settings/references", async (req, res) => { res.json(await saveReferenceSettings(req.body)); });
+app.put("/settings/references", readOnlyInDemo, async (req, res) => { res.json(await saveReferenceSettings(req.body)); });
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   const invalid = validationMessage(err);

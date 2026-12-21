@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { proposalSchema, VOICE_COOKIE, VOICE_COOKIE_MAX_AGE, zonedInstant } from "@helpdesk-lab/shared";
 import { apiFetch, ApiError, getSla, type AssistResult, type CallInsight, type CallLine, type Proposal } from "@/lib/api";
 import { SESSION_COOKIE, SESSION_MAX_AGE, currentToken, safeNext, sameString, tokenFor } from "@/lib/session";
+import { visitorHeader } from "@/lib/visitor";
 
 export interface FormState { message: string; ok?: boolean }
 
@@ -253,7 +254,7 @@ export type AssistOutcome = { ok: true; result: AssistResult } | { ok: false; me
 
 export async function assistCommandAction(ticketId: string, instruction: string): Promise<AssistOutcome> {
   try {
-    return { ok: true, result: await apiFetch<AssistResult>("/assist/command", { method: "POST", body: JSON.stringify({ ticketId, instruction }) }) };
+    return { ok: true, result: await apiFetch<AssistResult>("/assist/command", { method: "POST", body: JSON.stringify({ ticketId, instruction }), headers: await visitorHeader() }) };
   } catch (e) {
     return { ok: false, message: e instanceof ApiError ? e.message : "Couldn't reach the API." };
   }
@@ -287,7 +288,7 @@ export type CallOutcome = { ok: true; insight: CallInsight } | { ok: false; mess
 
 export async function analyzeCallAction(lines: CallLine[]): Promise<CallOutcome> {
   try {
-    return { ok: true, insight: await apiFetch<CallInsight>("/assist/call", { method: "POST", body: JSON.stringify({ lines }) }) };
+    return { ok: true, insight: await apiFetch<CallInsight>("/assist/call", { method: "POST", body: JSON.stringify({ lines }), headers: await visitorHeader() }) };
   } catch (e) {
     return { ok: false, message: e instanceof ApiError ? e.message : "Couldn't reach the API." };
   }

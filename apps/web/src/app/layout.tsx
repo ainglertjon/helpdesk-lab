@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { VOICE_COOKIE, voiceOn } from "@helpdesk-lab/shared";
 import { logoutAction } from "@/app/actions";
-import { signInRequired } from "@/lib/session";
+import { publicDemo, signInRequired } from "@/lib/session";
 import { NavTabs } from "@/components/nav-tabs";
 import { VoiceProvider, VoiceSwitch } from "@/components/voice-mode";
 import { TicketIcon } from "@/components/icons";
@@ -38,6 +38,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <NavTabs />
             </nav>
           </header>
+          {publicDemo() ? (
+            <p className="demo-note" role="note">
+              <b>Public demo.</b> Everything here is invented, and anyone can change tickets. The data is reset every night;
+              settings are read-only. The assistant is a live AI model with an hourly limit per visitor. Voice works in Chrome and Edge.
+            </p>
+          ) : null}
           <main>{children}</main>
         </VoiceProvider>
       </body>

@@ -2,6 +2,8 @@
 
 A service desk for clinical microbiology instruments, built to work out how one should be structured. Tickets, CRM, complaint and reportability handling, field dispatch, and SLA reporting. All data is synthetic.
 
+**Live demo: https://web-production-d948220b.up.railway.app** (no sign-in). Open a ticket and ask the assistant, or play a demo call under Calls; voice works in Chrome and Edge. Anyone can change the tickets, and the data is reset every night.
+
 ![Dispatch board and ticket view](docs/screenshot.png)
 
 ## The idea: clocks are derived, never stored
