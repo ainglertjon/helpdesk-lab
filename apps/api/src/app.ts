@@ -22,13 +22,23 @@ import { runAssist, type AssistTicket } from "./assist.js";
 import { analyzeCall, CallAssistError } from "./call-assist.js";
 import { knowledge } from "./knowledge.js";
 import { ASSIST_MODEL, AssistantUnavailable, liveCreateMessage } from "./model.js";
-import { AssistBudget, DEMO_READ_ONLY, demoLimits, publicDemo } from "./demo.js";
+import {
+  AssistBudget, Budget, callTooLongForDemo, DEMO_ASSIST_MAX_TOKENS, DEMO_ASSIST_MAX_TURNS, DEMO_CALL_TOO_LONG, DEMO_MISMATCH, DEMO_READ_ONLY, demoLimits,
+  PUBLIC_DEMO_HEADER, publicDemo, VISITOR_HEADER, WRITE_MESSAGES,
+} from "./demo.js";
 import { createAccount, createAsset, createContact, directory, getAccount, getAsset, listAccounts, listAssets, listContacts, setAssetStatus } from "./crm.js";
 
 // The Express app. index.ts starts it; integration tests start it on a random port.
 export const app = express();
 app.disable("x-powered-by");
-app.use(express.json({ limit: "256kb" }));
+
+// Public demo (PUBLIC_DEMO=1): settings are read-only, and the assistant and other writes are rate limited. See demo.ts.
+const demo = publicDemo();
+const limits = demoLimits();
+const assistBudget = demo ? new AssistBudget(limits) : null;
+const writeBudget = demo ? new Budget({ perVisitorPerHour: limits.writesPerVisitorPerHour, perDay: limits.writesPerDay }, WRITE_MESSAGES) : null;
+
+app.use(express.json({ limit: demo ? "64kb" : "256kb" }));
 
 // When API_TOKEN is set (always, in production), every route except /health needs
 // "Authorization: Bearer <API_TOKEN>". Only the web app's server knows the token.
@@ -42,18 +52,33 @@ app.use((req, res, next) => {
   res.status(401).json({ error: "Missing or wrong API token." });
 });
 
-// Public demo (PUBLIC_DEMO=1): settings are read-only and the assistant is rate limited. See demo.ts.
-const demo = publicDemo();
-const assistBudget = demo ? new AssistBudget(demoLimits()) : null;
+// The web app sends x-public-demo: 1 on every call when it runs as a public demo. If this API isn't one too, the site
+// would be open with nothing limited, so refuse everything (including /health, so the web's /healthz?deep=1 shows it).
+app.use((req, res, next) => {
+  if (!demo && req.header(PUBLIC_DEMO_HEADER) === "1") { res.status(503).json({ error: DEMO_MISMATCH }); return; }
+  next();
+});
+
+// The web app sends a hashed visitor id with every call (x-visitor), used only for the demo's limits.
+const visitorOf = (req: Request) => (req.header(VISITOR_HEADER) ?? "").slice(0, 64) || "unknown";
+
+// Public demo: every write (anything but GET, HEAD, OPTIONS) takes one from the write budget, except the two assistant
+// routes, which take one from the assistant budget instead (spendAssist), so an assistant request isn't counted twice.
+// The pattern mirrors Express's matching (case-insensitive, optional trailing slash).
+const READS = new Set(["GET", "HEAD", "OPTIONS"]);
+const ASSIST_ROUTE = /^\/assist\/(command|call)\/?$/i;
+app.use((req, res, next) => {
+  if (!writeBudget || READS.has(req.method) || ASSIST_ROUTE.test(req.path)) { next(); return; }
+  const spend = writeBudget.take(visitorOf(req));
+  if (spend.ok) { next(); return; }
+  res.status(429).json({ error: spend.message });
+});
 
 /** On every settings and admin write route: refused in the public demo. Attached per route so it matches exactly what the route matches. */
 function readOnlyInDemo(_req: Request, res: Response, next: NextFunction) {
   if (demo) { res.status(403).json({ error: DEMO_READ_ONLY }); return; }
   next();
 }
-
-// The web app sends a hashed visitor id with assistant requests (x-visitor), used only for the demo's limits.
-const visitorOf = (req: Request) => (req.header("x-visitor") ?? "").slice(0, 64) || "unknown";
 
 /** In the public demo, takes one assistant request from the budget, or answers 429 and returns false. */
 function spendAssist(req: Request, res: Response): boolean {
@@ -87,10 +112,13 @@ const newTicket = z.object({
 // Set when the agent applied a change the assistant proposed: recorded on the event so history shows it.
 const assist = z.object({ instruction: z.string().trim().max(2000), edited: z.boolean().default(false), sources: z.array(z.string().max(60)).max(8).default([]) }).optional();
 
+// Reply, note and workaround text. Assistant proposals are at most 6,000 characters and macros 6,000, so 10,000 leaves room to edit.
+const actionBody = z.string().min(1).max(10_000);
+
 const action = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("reply"), body: z.string().min(1), assist }),
-  z.object({ kind: z.literal("note"), body: z.string().min(1), assist }),
-  z.object({ kind: z.literal("workaround"), body: z.string().min(1), assist }),
+  z.object({ kind: z.literal("reply"), body: actionBody, assist }),
+  z.object({ kind: z.literal("note"), body: actionBody, assist }),
+  z.object({ kind: z.literal("workaround"), body: actionBody, assist }),
   z.object({ kind: z.literal("state"), to: z.enum(TICKET_STATES), assist }),
   z.object({ kind: z.literal("priority"), to: z.enum(PRIORITIES), assist }),
   z.object({ kind: z.literal("links"), accountId: optId.transform((v) => v ?? null), contactId: optId.transform((v) => v ?? null), assetId: optId.transform((v) => v ?? null) }),
@@ -306,6 +334,8 @@ app.post("/assist/command", async (req, res) => {
   if (!spendAssist(req, res)) return;
   const run = await runAssist(toAssistTicket(t), instruction, {
     createMessage: liveCreateMessage, docs: knowledge(), macros: (await getMacroSettings()).macros, model: ASSIST_MODEL, agentName: ASSIST_AGENT_NAME,
+    // The demo's worst case per request is bounded by a smaller loop (docs/DEPLOY.md, "Cost").
+    ...(demo ? { maxTurns: DEMO_ASSIST_MAX_TURNS, maxTokens: DEMO_ASSIST_MAX_TOKENS } : {}),
   });
   console.log(`assist/command ticket ${t.number} by ${actorOf(req)}: ${run.turns} turns, ${run.result.proposals.length} proposals, model ${run.result.model}, usage ${JSON.stringify(run.usage)}`);
   res.json(run.result);
@@ -314,6 +344,8 @@ app.post("/assist/command", async (req, res) => {
 const callLine = z.object({ speaker: z.enum(["caller", "agent"]), text: z.string().trim().min(1).max(2000) });
 app.post("/assist/call", async (req, res) => {
   const { lines } = z.object({ lines: z.array(callLine).min(1).max(400) }).parse(req.body);
+  // Checked before spending, so a refused transcript costs nothing.
+  if (demo && callTooLongForDemo(lines)) { res.status(400).json({ error: DEMO_CALL_TOO_LONG }); return; }
   if (!spendAssist(req, res)) return;
   const run = await analyzeCall(lines, await directory(), { createMessage: liveCreateMessage, docs: knowledge(), model: ASSIST_MODEL });
   console.log(`assist/call ${lines.length} lines: model ${run.model}, usage ${JSON.stringify(run.usage)}`);
@@ -329,6 +361,8 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   const invalid = validationMessage(err);
   if (invalid !== null) { res.status(400).json({ error: invalid }); return; }
   if (err instanceof LinkError) { res.status(400).json({ error: err.message }); return; }
+  // From express.json(): a body over the size limit (256 kb, 64 kb in the public demo).
+  if (typeof err === "object" && err !== null && (err as { type?: unknown }).type === "entity.too.large") { res.status(413).json({ error: "The request is too large." }); return; }
   if (err instanceof AssistantUnavailable) { res.status(503).json({ error: err.message }); return; }
   if (err instanceof CallAssistError) { console.error(err.message, err.model, err.usage); res.status(502).json({ error: err.message }); return; }
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {

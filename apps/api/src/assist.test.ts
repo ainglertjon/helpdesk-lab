@@ -206,6 +206,18 @@ describe("runAssist", () => {
     expect(capped.result.message).toMatch(/Stopped after 3 steps/);
   });
 
+  it("asks for 16000 output tokens per turn by default, or deps.maxTokens (the public demo's smaller loop)", async () => {
+    const plain = deps([fakeMessage([text("ok")], "end_turn")]);
+    await runAssist(AST_DOWN_TICKET, "summarize", plain);
+    expect(plain.createMessage.calls[0]!.max_tokens).toBe(16000);
+    const small = deps([
+      fakeMessage([toolUse("search_docs", { query: "e104", product_line: null })], "tool_use"),
+      fakeMessage([text("ok")], "end_turn"),
+    ]);
+    await runAssist(AST_DOWN_TICKET, "summarize", { ...small, maxTokens: 8000 });
+    expect(small.createMessage.calls.map((c) => c.max_tokens)).toEqual([8000, 8000]);
+  });
+
   it("maps a missing API key to a clear message", async () => {
     const d = deps([]);
     const failing = Object.assign(async () => { throw new Error("Could not resolve authentication method. Expected either apiKey or authToken to be set."); }, { calls: [] });

@@ -6,7 +6,8 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./demo": { "types": "./dist/demo.d.ts", "default": "./dist/demo.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

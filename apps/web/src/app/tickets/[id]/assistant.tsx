@@ -240,7 +240,7 @@ export function AssistantPanel({ ticketId }: { ticketId: string }) {
                   {item.status !== "open" ? <span className="pill">{item.status}</span> : null}
                 </div>
                 {"body" in p ? (
-                  <textarea rows={Math.min(14, Math.max(4, item.text.split("\n").length + 1))} value={item.text} disabled={pending || item.status !== "open"} onChange={(e) => setItem(i, { text: e.target.value })} aria-label={`${KIND_LABEL[p.kind]} text`} />
+                  <textarea maxLength={10000} rows={Math.min(14, Math.max(4, item.text.split("\n").length + 1))} value={item.text} disabled={pending || item.status !== "open"} onChange={(e) => setItem(i, { text: e.target.value })} aria-label={`${KIND_LABEL[p.kind]} text`} />
                 ) : p.kind === "work_order" ? (
                   <p className="small" style={{ margin: 0 }}>{p.summary} · {p.type.replaceAll("_", " ")} · {p.priority}</p>
                 ) : null}

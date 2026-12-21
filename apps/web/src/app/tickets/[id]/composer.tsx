@@ -26,7 +26,7 @@ export function Composer({ action, workaroundInfo }: { action: (form: FormData) 
       <form action={action} className="composer">
         <input type="hidden" name="kind" value={kind} />
         <label className="sr-only" htmlFor="composer-body">{tab.label}</label>
-        <textarea id="composer-body" name="body" required placeholder={tab.placeholder} />
+        <textarea id="composer-body" name="body" required maxLength={10000} placeholder={tab.placeholder} />
         <div className="row-end" style={{ alignItems: "center", gap: 8, marginTop: 8 }}>
           {kind === "workaround" && workaroundInfo ? <span className="small muted field-label">Regulatory notes{workaroundInfo}</span> : null}
           <Submit label={tab.button} />

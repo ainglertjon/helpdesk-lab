@@ -10,3 +10,4 @@ export * from "./knowledge.js";
 export * from "./macros.js";
 export * from "./voice.js";
 export * from "./assist.js";
+export * from "./demo.js";

@@ -38,6 +38,8 @@ export interface AssistDeps {
   agentName: string;
   effort?: "low" | "medium" | "high";
   maxTurns?: number;
+  /** max_tokens for each model turn (default 16000). */
+  maxTokens?: number;
 }
 
 export interface AssistRun {
@@ -266,7 +268,7 @@ export async function runAssist(ticket: AssistTicket, instruction: string, deps:
     try {
       last = await deps.createMessage({
         ...requestDefaults(deps.model),
-        max_tokens: 16000,
+        max_tokens: deps.maxTokens ?? 16000,
         system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
         tools: TOOLS,
         output_config: { effort: deps.effort ?? "medium" },
