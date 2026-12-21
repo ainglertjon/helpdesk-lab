@@ -1,14 +1,17 @@
 // Shared-password sign-in. Used by middleware and by the login action, so it sticks to
 // Web Crypto (works in both the edge and Node runtimes).
 //
-// Sign-in is on when APP_PASSWORD is set, and always in production. The session cookie holds an HMAC of the password
+// Sign-in is on when APP_PASSWORD is set, and always in production except the public demo (PUBLIC_DEMO=1). The session cookie holds an HMAC of the password
 // keyed by SESSION_SECRET, so changing either one signs everyone out.
 
 export const SESSION_COOKIE = "hl_session";
 export const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 days, in seconds
 
-// Always on in production: a missing APP_PASSWORD locks everyone out rather than opening the site.
-export const signInRequired = () => Boolean(process.env.APP_PASSWORD) || process.env.NODE_ENV === "production";
+/** Public demo: PUBLIC_DEMO=1 opens the site to anyone, on purpose. The API then limits what visitors can do (apps/api/src/demo.ts). */
+export const publicDemo = () => process.env.PUBLIC_DEMO === "1";
+
+// Always on in production unless it's the public demo: a missing APP_PASSWORD locks everyone out rather than opening the site.
+export const signInRequired = () => !publicDemo() && (Boolean(process.env.APP_PASSWORD) || process.env.NODE_ENV === "production");
 
 async function hmacHex(secret: string, message: string): Promise<string> {
   const enc = new TextEncoder();
