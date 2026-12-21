@@ -103,10 +103,12 @@ describe("every route the public demo must guard is guarded (source check of app
   });
 
   it("makes every route that calls the model spend from the assistant budget first", () => {
-    const model = routes.filter((r) => r.rest.includes("liveCreateMessage"));
+    // A route reaches the model through runAssist (ticket assistant) or analyzeCall (call assistant).
+    const callsModel = /\b(runAssist|analyzeCall)\(/;
+    const model = routes.filter((r) => callsModel.test(r.rest));
     expect(model.map((r) => r.path).sort()).toEqual(["/assist/call", "/assist/command"]);
     for (const r of model) expect(r.rest.indexOf("spendAssist(req, res)"), r.path).toBeGreaterThan(-1);
-    for (const r of model) expect(r.rest.indexOf("spendAssist(req, res)"), r.path).toBeLessThan(r.rest.indexOf("liveCreateMessage"));
+    for (const r of model) expect(r.rest.indexOf("spendAssist(req, res)"), r.path).toBeLessThan(r.rest.search(callsModel));
   });
 });
 

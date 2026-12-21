@@ -38,7 +38,7 @@ done
 sections="Any change (R1-R6)"
 echo "$files" | grep -Eq '^prisma/' && sections="$sections; Migrations and schema (R10-R12)"
 echo "$files" | grep -Eq '^apps/web/' && sections="$sections; Web (R13-R15)"
-echo "$files" | grep -Eq '^apps/(api|web)/src/(index\.ts|middleware\.ts|lib/session\.ts)' && sections="$sections; Authorization and scope (R7-R9)"
+echo "$files" | grep -Eq '^apps/(api|web)/src/(index\.ts|app\.ts|demo\.ts|middleware\.ts|lib/session\.ts|lib/visitor\.ts)' && sections="$sections; Authorization and scope (R7-R9)"
 echo "$files" | grep -Eq '^(apps|packages)/' && sections="$sections; Helpdesk Lab domain (R18-R22); Outbound calls and data (R16-R17)"
 echo "$files" | grep -Eq '(assist|call-assist|model|knowledge)\.tsx?$|^knowledge/|^evals/' && sections="$sections; Assistant (R23-R28)"
 echo "guards: $(echo "$files" | grep -c .) files changed since $(git rev-parse --short "$mb"); review sections: $sections"
