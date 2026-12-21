@@ -1,14 +1,22 @@
 // Route tests against the real database: what the web app's Apply and Settings actually write.
+import { mkdtempSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 
 const TOKEN = "integration-test-token";
 process.env.DATABASE_URL = inject("databaseUrl");
 process.env.API_TOKEN = TOKEN;
-// No credentials: the assistant routes must answer "not set up", never call the API.
-delete process.env.ANTHROPIC_API_KEY;
-delete process.env.ANTHROPIC_AUTH_TOKEN;
+delete process.env.PUBLIC_DEMO; // this file tests the normal (non-demo) app
+// No credentials: the assistant routes must answer "not set up", never call the API. That includes the SDK's other
+// credential sources: an `ant auth login` profile in the config directory, and workload identity federation.
+process.env.ANTHROPIC_CONFIG_DIR = mkdtempSync(join(tmpdir(), "no-anthropic-"));
+for (const name of [
+  "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID",
+  "ANTHROPIC_IDENTITY_TOKEN", "ANTHROPIC_IDENTITY_TOKEN_FILE",
+]) delete process.env[name];
 
 const { app } = await import("../src/app.js");
 const { prisma } = await import("../src/db.js");
@@ -17,10 +25,10 @@ const { loadSampleData } = await import("../src/sample-data.js");
 let server: Server;
 let base = "";
 
-async function call(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}) {
+async function call(path: string, init: { method?: string; body?: unknown; auth?: boolean; headers?: Record<string, string> } = {}) {
   const res = await fetch(`${base}${path}`, {
     method: init.method ?? (init.body === undefined ? "GET" : "POST"),
-    headers: { "content-type": "application/json", ...(init.auth === false ? {} : { authorization: `Bearer ${TOKEN}` }) },
+    headers: { "content-type": "application/json", ...(init.auth === false ? {} : { authorization: `Bearer ${TOKEN}` }), ...init.headers },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
   return { status: res.status, json: (await res.json().catch(() => null)) as Record<string, unknown> | null };
@@ -147,5 +155,44 @@ describe("assistant and knowledge routes", () => {
     for (const [path, body] of [["/knowledge", undefined], ["/settings/macros", undefined], ["/assist/command", { ticketId: "x", instruction: "y" }], ["/assist/call", { lines: [] }]] as const) {
       expect((await call(path, { body, auth: false })).status, path).toBe(401);
     }
+  });
+});
+
+describe("web app in public demo mode, API not (mismatched PUBLIC_DEMO)", () => {
+  const demoWeb = { "x-public-demo": "1" };
+
+  it("refuses every call from a demo web app with 503 and how to fix it, and writes nothing", async () => {
+    const t = await astTicket();
+    const n = (await events(t.id)).length;
+    const write = await call(`/tickets/${t.id}/actions`, { body: { kind: "note", body: "From an open site." }, headers: demoWeb });
+    expect(write.status).toBe(503);
+    expect(write.json?.error).toBe("The web app runs as a public demo, but the API doesn't: set PUBLIC_DEMO=1 on the api service.");
+    expect((await events(t.id)).length).toBe(n);
+    expect((await call("/tickets", { headers: demoWeb })).status).toBe(503);
+    const settings = async () => (await prisma.setting.findMany({ orderBy: { key: "asc" } })).map((s) => [s.key, s.value]);
+    const before = await settings();
+    expect((await call("/settings/macros", { method: "PUT", body: { macros: [] }, headers: demoWeb })).status).toBe(503);
+    expect(await settings()).toEqual(before);
+    // Not exempt: the web's /healthz?deep=1 goes through here and reports the misconfiguration.
+    expect((await call("/health?deep=1", { headers: demoWeb })).status).toBe(503);
+  });
+
+  it("still checks the API token first", async () => {
+    expect((await call("/tickets", { auth: false, headers: demoWeb })).status).toBe(401);
+  });
+
+  it("works as before without the header (or with any other value)", async () => {
+    expect((await call("/tickets")).status).toBe(200);
+    expect((await call("/tickets", { headers: { "x-public-demo": "0" } })).status).toBe(200);
+    expect((await call("/health?deep=1")).status).toBe(200);
+  });
+
+  it("caps reply, note and workaround text at 10,000 characters", async () => {
+    const t = await astTicket();
+    const n = (await events(t.id)).length;
+    const long = await call(`/tickets/${t.id}/actions`, { body: { kind: "note", body: "x".repeat(10_001) } });
+    expect(long.status).toBe(400);
+    expect((await events(t.id)).length).toBe(n);
+    expect((await call(`/tickets/${t.id}/actions`, { body: { kind: "note", body: "x".repeat(10_000) } })).status).toBe(200);
   });
 });

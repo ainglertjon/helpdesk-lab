@@ -3,15 +3,21 @@
 //
 // Sign-in is on when APP_PASSWORD is set, and always in production except the public demo (PUBLIC_DEMO=1). The session cookie holds an HMAC of the password
 // keyed by SESSION_SECRET, so changing either one signs everyone out.
+// The decisions themselves are pure functions in @helpdesk-lab/shared/demo (tested there); the subpath keeps the
+// edge middleware from loading the rest of the shared package.
+import { publicDemo as publicDemoIn, signInRequired as signInRequiredIn } from "@helpdesk-lab/shared/demo";
+
+export { safeNext } from "@helpdesk-lab/shared/demo";
 
 export const SESSION_COOKIE = "hl_session";
 export const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 days, in seconds
 
 /** Public demo: PUBLIC_DEMO=1 opens the site to anyone, on purpose. The API then limits what visitors can do (apps/api/src/demo.ts). */
-export const publicDemo = () => process.env.PUBLIC_DEMO === "1";
+export const publicDemo = () => publicDemoIn({ PUBLIC_DEMO: process.env.PUBLIC_DEMO });
 
 // Always on in production unless it's the public demo: a missing APP_PASSWORD locks everyone out rather than opening the site.
-export const signInRequired = () => !publicDemo() && (Boolean(process.env.APP_PASSWORD) || process.env.NODE_ENV === "production");
+export const signInRequired = () =>
+  signInRequiredIn({ PUBLIC_DEMO: process.env.PUBLIC_DEMO, APP_PASSWORD: process.env.APP_PASSWORD, NODE_ENV: process.env.NODE_ENV });
 
 async function hmacHex(secret: string, message: string): Promise<string> {
   const enc = new TextEncoder();
@@ -38,10 +44,4 @@ export function sameString(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
-}
-
-/** Only allow redirects back into this site. */
-export function safeNext(value: unknown): string {
-  const s = typeof value === "string" ? value : "";
-  return s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/\\") ? s : "/";
 }

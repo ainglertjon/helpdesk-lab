@@ -10,8 +10,8 @@ app.listen(port, () => console.log(`API listening on port ${port}`));
 
 // Public demo: reload the sample data every night, so whatever visitors changed is gone the next morning.
 if (publicDemo()) {
-  const { resetHourUtc, perVisitorPerHour, perDay } = demoLimits();
-  console.log(`Public demo: settings read-only; assistant ${perVisitorPerHour}/hour per visitor, ${perDay}/day; sample data reloaded daily at ${resetHourUtc}:00 UTC`);
+  const { resetHourUtc, perVisitorPerHour, perDay, writesPerVisitorPerHour, writesPerDay } = demoLimits();
+  console.log(`Public demo: settings read-only; assistant ${perVisitorPerHour}/hour per visitor, ${perDay}/day; other writes ${writesPerVisitorPerHour}/hour per visitor, ${writesPerDay}/day; sample data reloaded daily at ${resetHourUtc}:00 UTC`);
   // `from` is a minute ahead after a reset, so a timer that fires a little early can't run the reset twice.
   const schedule = (from: Date) => {
     setTimeout(async () => {

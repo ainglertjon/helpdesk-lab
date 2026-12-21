@@ -1,5 +1,8 @@
 // Server-side calls to the API. Every API call in the web app goes through apiFetch.
 import type { Assessment, ClockView, ComplaintSettings, ReferenceSettings, SlaSettings } from "@helpdesk-lab/shared";
+import { PUBLIC_DEMO_HEADER } from "@helpdesk-lab/shared/demo";
+import { publicDemo } from "./session";
+import { visitorHeader } from "./visitor";
 
 const API_URL = process.env.API_URL ?? "http://localhost:4100";
 const API_TOKEN = process.env.API_TOKEN;
@@ -8,12 +11,18 @@ export class ApiError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
 
+/**
+ * Every call carries the visitor id (for the public demo's limits) and, in the public demo, x-public-demo: 1,
+ * so an API that isn't in demo mode refuses to serve an open site instead of running unguarded.
+ */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
       "content-type": "application/json",
       ...(API_TOKEN ? { authorization: `Bearer ${API_TOKEN}` } : {}),
+      ...(publicDemo() ? { [PUBLIC_DEMO_HEADER]: "1" } : {}),
+      ...(await visitorHeader()),
       ...init?.headers,
     },
     cache: "no-store",
